@@ -379,24 +379,83 @@ of potential hazard classification.</p>
 <div id="data" class="section level2">
 <h2>Data</h2>
 <p>We chose to use the NASA, Near-Earth Object (NEO) Dataset [1].</p>
-<p>The data set includes 44 variables, of which we investigated 9 key
-ones. The data set includes all relative data for the classification fo
-an asteroid, as well as 4 separate observations of each asteroid. As a
-basis for our investigation, we used the
-is_potentially_hazardous_asteroid variable which was the logical NASA
-classification of whether an asteroid was hazardous or not at the time
-of observation. We considered the explanatory variables
-minimum_orbit_intersection, which describes the minimum distance between
-the two orbital paths of Earth and the asteroid in AU,
-absolute_magnitude_h, which is a variable that is inversely proportional
-to the estimated diameter of an asteroid,
-estimated_diameter_kilometers_min and estimated_diameter_kilometers_max,
-eccentricity, which is a measurement of how much the orbit differs from
-a perfect circle, orbit_class_type, which includes 4 different
-categories, relative_velocity_0, which is the relative velocity of the
-asteroid at the time of the first observation, and
-miss_distance_kilometers_0, which is the minimum distance of the
-asteroid and earth within the first observation.</p>
+<p>The dataset contains 25,869 observations and 44 variables. Each
+observation contains the physical characteristics of an asteroid and the
+orbital characteristics determined from many astronomical observations,
+as well as information on up to four recorded close approaches. As the
+basis of our investigation, we used the is_hazardous variable which is
+either true or false for if it satisfies NASA’s classification of
+whether an asteroid is potentially hazardous or not.</p>
+<p>The key variables considered during our exploratory data analysis are
+defined in the table below, from NASA’s own appendix for the
+dataset.</p>
+<table>
+<colgroup>
+<col width="15%" />
+<col width="84%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Variable</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">minimum_orbit_intersection</td>
+<td align="left">Minimum Orbit Intersection Distance (MOID): minimum
+distance between the asteroid’s orbital path and Earth’s orbital path,
+usually in AU.</td>
+</tr>
+<tr class="even">
+<td align="left">eccentricity</td>
+<td align="left">Measures how elliptical the asteroid’s orbit is. Zero
+represents a circular orbit; values approaching one represent
+increasingly elongated elliptical orbits.</td>
+</tr>
+<tr class="odd">
+<td align="left">orbit_class_type</td>
+<td align="left">Short code identifying the asteroid’s orbital
+classification, e.g. whether they approach (Amor), cross outside
+(Apollo), cross inside (Atens), or do not cross (Atira) Earth’s
+orbit</td>
+</tr>
+<tr class="even">
+<td align="left">absolute_magnitude_h</td>
+<td align="left">Absolute magnitude (H), representing intrinsic
+brightness. Smaller values indicate brighter objects.</td>
+</tr>
+<tr class="odd">
+<td align="left">estimated_diameter_kilometers_min</td>
+<td align="left">Lower estimate of the asteroid’s diameter in
+kilometres.</td>
+</tr>
+<tr class="even">
+<td align="left">estimated_diameter_kilometers_max</td>
+<td align="left">Upper estimate of the asteroid’s diameter in
+kilometres.</td>
+</tr>
+<tr class="odd">
+<td align="left">is_hazardous</td>
+<td align="left">TRUE or FALSE indicator of whether NASA classifies the
+asteroid as potentially hazardous.</td>
+</tr>
+<tr class="even">
+<td align="left">miss_distance_kilometers0</td>
+<td align="left">Distance to the first recorded celestial body at
+closest approach, in kilometres.</td>
+</tr>
+<tr class="odd">
+<td align="left">relative_velocity0</td>
+<td align="left">Velocity relative to the first recorded celestial body
+at closest approach, in km/s.</td>
+</tr>
+</tbody>
+</table>
+<p>For analysing the data relevant to close approaches with Earth, we
+only used the data for the first listed close approach and filtered for
+when this close approach was with Earth. This left us with 19,921
+observations.</p>
 </div>
 <div id="findings" class="section level2">
 <h2>Findings</h2>

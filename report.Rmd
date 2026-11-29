@@ -20,7 +20,10 @@ library(ggplot2)
 
 ```{r load-data, include=FALSE}
 nearest_earth_objects <- read_csv("data/nearest-earth-objects(1910-2024).csv")
-neo_dur_df <- read_csv("data/neo_dur_df.csv")
+neo_dur_df <- read_csv("data/neo_dur_df.csv") |> 
+  mutate(is_potentially_hazardous_asteroid =
+           as.factor(is_potentially_hazardous_asteroid)) |> 
+  rename(is_hazardous = is_potentially_hazardous_asteroid)
 variable_reference <-  tribble(
   ~variable, ~category, ~description,
   # Identification and observation information
@@ -57,7 +60,7 @@ variable_reference <-  tribble(
   "absolute_magnitude_h", "Physical characteristics", "Absolute magnitude (H), representing intrinsic brightness. Smaller values indicate brighter objects.",
   "estimated_diameter_kilometers_min", "Physical characteristics", "Lower estimate of the asteroid's diameter in kilometres.",
   "estimated_diameter_kilometers_max", "Physical characteristics", "Upper estimate of the asteroid's diameter in kilometres.",
-  "is_potentially_hazardous_asteroid", "Hazard classification", "TRUE or FALSE indicator of whether NASA classifies the asteroid as potentially hazardous.",
+  "is_hazardous", "Hazard classification", "TRUE or FALSE indicator of whether NASA classifies the asteroid as potentially hazardous.",
   # Close approach information
   "orbiting_body0", "Close approach 1", "First recorded celestial body approached by the asteroid.",
   "miss_distance_kilometers0", "Close approach 1", "Distance to the first recorded celestial body at closest approach, in kilometres.",
@@ -81,9 +84,7 @@ near_earth_object_for_earth <- neo_dur_df |>
   select(-orbiting_body1, -orbiting_body2, -orbiting_body3,
          -relative_velocity1,-relative_velocity2,-relative_velocity3,
          -miss_distance_kilometers1, -miss_distance_kilometers2, -miss_distance_kilometers3) |> 
-  filter(orbiting_body0 == "Earth") |> 
-  mutate(as.factor(is_potentially_hazardous_asteroid)) |> 
-  rename(is_hazardous = is_potentially_hazardous_asteroid)
+  filter(orbiting_body0 == "Earth")
 
 
 ```
@@ -97,7 +98,28 @@ Monitoring Near-Earth Objects (NEOs) is critical for planetary defense and asses
 
 We chose to use the NASA, Near-Earth Object (NEO) Dataset [1]. 
 
-The data set includes 44 variables, of which we investigated 9 key ones. The data set includes all relative data for the classification fo an asteroid, as well as 4 separate observations of each asteroid. As a basis for our investigation, we used the is_potentially_hazardous_asteroid variable which was the logical NASA classification of whether an asteroid was hazardous or not at the time of observation. We considered the explanatory variables minimum_orbit_intersection, which describes the minimum distance between the two orbital paths of Earth and the asteroid in AU, absolute_magnitude_h, which is a variable that is inversely proportional to the estimated diameter of an asteroid, estimated_diameter_kilometers_min and estimated_diameter_kilometers_max, eccentricity, which is a measurement of how much the orbit differs from a perfect circle, orbit_class_type, which includes 4 different categories, relative_velocity_0, which is the relative velocity of the asteroid at the time of the first observation, and miss_distance_kilometers_0, which is the minimum distance of the asteroid and earth within the first observation.
+The dataset contains 25,869 observations and 44 variables. Each observation contains the physical characteristics of an asteroid and the orbital characteristics determined from many astronomical observations, as well as information on up to four recorded close approaches. As the basis of our investigation, we used the is_hazardous variable which is either true or false for if it satisfies NASA's classification of whether an asteroid is potentially hazardous or not.
+
+The key variables considered during our exploratory data analysis are defined in the table below, from NASA's own appendix for the dataset.
+
+```{r variable-table, echo=FALSE}
+variable_reference |>
+  filter(variable %in% c(
+    "is_hazardous",
+    "minimum_orbit_intersection",
+    "absolute_magnitude_h",
+    "estimated_diameter_kilometers_min",
+    "estimated_diameter_kilometers_max",
+    "eccentricity",
+    "orbit_class_type",
+    "relative_velocity0",
+    "miss_distance_kilometers0"
+  )) |>
+  select(variable, description) |>
+  knitr::kable(col.names = c("Variable", "Description"))
+```
+
+For analysing the data relevant to close approaches with Earth, we only used the data for the first listed close approach and filtered for when this close approach was with Earth. This left us with 19,921 observations.
 
 ## Findings
 
