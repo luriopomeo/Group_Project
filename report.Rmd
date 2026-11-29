@@ -147,6 +147,44 @@ KATE - write about how depending on what starting variables in large model which
 
 Conclusion - which of the variables we were invesetigating in our EDA were included in kates final non-criteria including. Mention how kates model higher than jonahs when including the criteria. Conclude saying that the variables in kates selective model must be the most significant indicators of hazardousness outside of the criteria (moid and absolute magnitude) 
 
+### Exploratory Data Analysis
+
+#### Orbital Eccentricity
+
+```{r eccentricity-eda, echo=FALSE}
+
+orbit_eccentricity <- near_earth_object_for_earth |>
+  filter(absolute_magnitude_h <= 22)
+
+ggplot(orbit_eccentricity,
+       aes(x = is_hazardous,
+           y = eccentricity,
+           fill = is_hazardous)) +
+  geom_boxplot(alpha = 0.7) +
+  labs(
+    title = "Orbital Eccentricity by Hazard Classification",
+    subtitle = "Asteroids with maximum estimated diameter > 140 m",
+    x = "Potentially Hazardous",
+    y = "Orbital Eccentricity"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+```
+
+An Asteroid's eccentricity is a measure of how far its orbit deviates from a perfect circle. A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
+
+Before further analysis, we filtered for Asteroids for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
+
+The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 if not potentially hazardous; however, due to the large overlap in interquartile ranges suggest that eccentricity alone is insufficient to predict hazard classification. 
+
+
+
+
+
+
+
 ### Model Development and Preliminary Results (Kate first draft)
 
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
