@@ -151,7 +151,7 @@ bind_rows(
   ggplot(aes(x = is_hazardous,
              y = percentage,
              fill = is_hazardous)) +
-  geom_col() +
+  geom_col(alpha = 0.7,colour = "black") +
   geom_text(
     aes(label = paste0(round(percentage, 1), "%")),
     vjust = -0.5
@@ -173,13 +173,13 @@ bind_rows(
   theme_minimal() +
   theme(legend.position = "none")
 ```
-
+The percentage of potentially hazardous asteroids for the whole data set is only 9.7 %. However, when filtering for asteroids that satisfy NASA's absolute magnitude criterion of 22 or less, the percentage of potentially hazardous asteroids jumps up to 24.4 percent. This highlights the class imbalance within our dataset, as a model could achieve an accuracy of 90.3% on the unfiltered dataset simply by classifying every asteroid as non-hazardous.
 
 #### Orbital Eccentricity
 
 An Asteroid's eccentricity is a measure of how far its orbit deviates from a perfect circle. A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
 
-Before further analysis, we filtered for Asteroids for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
+Before further analysis, we filtered for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
 
 ```{r eccentricity-eda, echo=FALSE}
 
@@ -193,13 +193,16 @@ ggplot(orbit_eccentricity,
   geom_boxplot(alpha = 0.7) +
   labs(
     title = "Orbital Eccentricity by Hazard Classification",
-    subtitle = "Asteroids with maximum estimated diameter > 140 m",
+    subtitle = "Asteroids with an absolute magnitude ≤ 22",
     x = "Potentially Hazardous",
     y = "Orbital Eccentricity"
   ) +
   theme_minimal() +
-  theme(legend.position = "none")
-
+  theme(legend.position = "none") +
+  scale_fill_manual(values = c(
+    "FALSE" = "steelblue",
+    "TRUE" = "red"
+  ))
 
 ```
 
@@ -234,11 +237,11 @@ orbit_summary <- neo_dur_df %>%
 
 ggplot(orbit_summary,
        aes(x=orbit_class_type, y=percentage, fill = orbit_class_type))+
-  geom_col()+
+  geom_col(alpha =0.7, colour = "black")+
   geom_text(aes(label = paste0(round(percentage, 1), "%")), vjust = -0.5)+
   scale_fill_manual(values =c(
-    "AMO" = "steelblue",
-    "APO" = "red",
+    "AMO" = "green",
+    "APO" = "cyan4",
     "ATE" = "orange",
     "IEO" = "purple"
   ))+
@@ -265,7 +268,7 @@ neo_dur_df |>
 
 ```
 
-However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should interpreted with caution.
+However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
 
 #### semi-major axis and inclination BROOK
 
@@ -289,6 +292,10 @@ near_earth_object_for_earth %>%
     y = "Density",
     colour = "Potentially Hazardous"
   ) +
+  scale_colour_manual(values = c(
+    "TRUE" = "red",
+    "FALSE" = "steelblue"
+  )) +
   theme_minimal()
 ```
 
@@ -332,6 +339,10 @@ near_earth_object_for_earth %>%
     colour = "Potentially Hazardous", 
     caption = "Dashed line represents NASA's 0.05 AU MOID threshold for baseline"
   ) +
+   scale_colour_manual(values = c(
+  "TRUE" = "red",
+  "FALSE" = "steelblue"
+  )) +
   geom_vline(xintercept = 7479893.54 , color="black", linetype="dashed") +
   theme_minimal()
 ```
@@ -342,7 +353,11 @@ In line with NASA's hazard criteria, very few non-hazardous asteroids have a mis
 
 ### Model Development
 
-#### Model Development and Preliminary Results (Kate first draft)
+#### baseline model jonah
+
+#### Brook orbit shape model
+
+#### Kate Models
 
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
 
@@ -361,7 +376,7 @@ Our preliminary analysis also showed that NASA's two main hazard assessment crit
 In the next stage, we will investigate the unexpectedly high test ROC-AUC, check for missing data and differences between the training and test datasets, and verify that the evaluation procedure is consistent. We will then reassess the models' performance and determine how reliably the Independent Model can predict asteroid hazard status without directly using NASA's criteria.
 ## References
 
-[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved [Insert Retrieval Date 18 October 2026], from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
+[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved 18 October 2026, from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
  
-[2] https://cneos.jpl.nasa.gov/glossary/ date retrieved 30/11/26
+[2] https://cneos.jpl.nasa.gov/glossary/. Retrieved 30 October 2026
 
