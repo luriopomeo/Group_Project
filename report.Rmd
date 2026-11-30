@@ -133,6 +133,48 @@ Conclusion - which of the variables we were invesetigating in our EDA were inclu
 
 ### Exploratory Data Analysis
 
+#### Number of Hazaroud asteroids
+
+```{r proportion~EDA ,echo=FALSE}
+bind_rows(
+  neo_dur_df |>
+    mutate(magnitude_group = "Unfiltered dataset"),
+
+  neo_dur_df |>
+    filter(absolute_magnitude_h <= 22) |>
+    mutate(magnitude_group = "Absolute magnitude ≤ 22")
+) |>
+  count(magnitude_group, is_hazardous) |>
+  group_by(magnitude_group) |>
+  mutate(percentage = 100 * n / sum(n)) |>
+  ungroup() |>
+  ggplot(aes(x = is_hazardous,
+             y = percentage,
+             fill = is_hazardous)) +
+  geom_col() +
+  geom_text(
+    aes(label = paste0(round(percentage, 1), "%")),
+    vjust = -0.5
+  ) +
+  facet_wrap(~magnitude_group) +
+  scale_fill_manual(values = c(
+    "FALSE" = "steelblue",
+    "TRUE" = "red"
+  )) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Distribution of Hazard Classification",
+    subtitle = "Effect of filtering by absolute magnitude",
+    x = "Potentially Hazardous",
+    y = "Percentage of Asteroids"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+
 #### Orbital Eccentricity
 
 ```{r eccentricity-eda, echo=FALSE}
@@ -201,13 +243,28 @@ ggplot(orbit_summary,
     "IEO" = "purple"
   ))+
   theme_minimal() +
+  geom_hline(yintercept = 24.4,
+           linetype = "dashed",
+           colour = "black") +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
   labs(x= "Orbit Class Type", y = "Percentage Potentially Hazardous", 
        title = "Percentage of Potentially Hazardous Asteroids by Orbit Class",
-       subtitle = "Asteroids with an absolute magnitude of 22 or less") +
+       subtitle = "Asteroids with an absolute magnitude of 22 or less", 
+       caption = "Dashed line represents the overall hazard proportion (24.4%).")  +
   theme(legend.position = "none")
 ```
-As predicted, the asteroids in the Apollo and Aten asteroids have the highest percentage of potentially hazardous asteroids, with Amor asteroids having the lowest percentage.
+
+As predicted, Apollo and Aten asteroids have the highest proportions of potentially hazardous asteroids, both exceeding the overall proportion of 22.5% after filtering for an absolute magnitude of 22 or less. Amor asteroids have the lowest proportion. These results support our initial hypothesis and suggest that orbital class could be a useful predictor of potential hazard classification.
+
+```{r number per class~EDA, echo=FALSE}
+neo_dur_df |>
+  group_by(orbit_class_type) |> 
+  filter(absolute_magnitude_h < 22) |> 
+  summarise( n = n())
+
+```
+
+However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazarodous asteroids is less reliable and should interpreted with caution.
 
 #### Relative Velocity 
 
