@@ -123,22 +123,6 @@ For analysing the data relevant to close approaches with Earth, we only used the
 
 ## Findings
 
-The write-up of your project and findings go here. 
-
-Think of this as the text of your presentation with some extra detail to cover what there was not time to discuss in the presentation. This might include any assumptions you made when doing your analysis, any limitations of the work you have done or any ideas you have for future work. Feel free to split this section into subsections to make it easier to read. 
-
-The length should be roughly 1,500 words. 
-If you want to use a word count addin, you can install this by copying and pasting the following into RStudio:
-
-`devtools::install_github("benmarwick/wordcountaddin", type = "source", dependencies = TRUE)`
-
-You will then need to restart RStudio. Once you have done that, select the text you want to count the words of, go to Addins, and select the `Word count` addin.
-This addin counts words using two different algorithms, but the results should be similar and as long as you're in the ballpark of 1,500 words, you're good! 
-The addin will ignore code chunks and only count the words in prose. If you don't want to use the addin you can always copy and paste the text into Microsoft Word to do a Word Count!
-
-You can also load your data here and present any analysis results / plots.
-Make sure to hide your code with  `echo = FALSE` unless the point you are trying to make is about the code itself, in which case you should show your code.
-
 Brook/Alfie/Lucio/Jonah - write about EDA on what variables could be the most significant based on it - only write about your own work!!!! - ie eccentricity, orbit type, relative velocity, miss distance. visualisations and theory. make sure to reference theory.
 
 Jonah - benchmark, for how good a logistic regression model can be if just including the criteria for potentially hazardous 0.98 auroc.
@@ -153,7 +137,7 @@ Conclusion - which of the variables we were invesetigating in our EDA were inclu
 
 ```{r eccentricity-eda, echo=FALSE}
 
-orbit_eccentricity <- near_earth_object_for_earth |>
+orbit_eccentricity <- neo_dur_df |>
   filter(absolute_magnitude_h <= 22)
 
 ggplot(orbit_eccentricity,
@@ -179,13 +163,59 @@ Before further analysis, we filtered for Asteroids for asteroids with absolute m
 
 The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 if not potentially hazardous; however, due to the large overlap in interquartile ranges suggest that eccentricity alone is insufficient to predict hazard classification. 
 
+#### Orbital Class 
 
+Near-Earth asteroids fall into one of four orbital classes depending on their orbital solution.
 
+| orbit_class_type | Orbit Class | Definition |
+| :--- | :--- | :--- |
+| `APO` | Apollo | Earth-crossing asteroids with a semi-major axis larger than Earth's. |
+| `ATE` | Aten | Earth-crossing asteroids with a semi-major axis smaller than Earth's. |
+| `AMO` | Amor | Asteroids that approach Earth's orbit from outside but do not cross it. |
+| `IEO` | Atira | Asteroids whose orbits lie entirely inside Earth's orbit. |
 
+Source : [2]
 
+We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous asteroids, as their orbital paths cross Earth's orbit.
 
+As asteroids with an absolute magnitude greater than 22 do not satisfy NASA's hazard criteria regardless of their orbital class, we again initially filtered them out. 
 
-### Model Development and Preliminary Results (Kate first draft)
+```{r orbital-class-eda, echo=FALSE}
+orbit_summary <- neo_dur_df %>%
+  filter(absolute_magnitude_h <= 22) %>%
+  group_by(orbit_class_type) %>%
+  summarise (
+    total = n(),
+    hazardous = sum(is_hazardous == "TRUE", na.rm = TRUE),
+    percentage = 100*hazardous / total
+  ) 
+
+ggplot(orbit_summary,
+       aes(x=orbit_class_type, y=percentage, fill = orbit_class_type))+
+  geom_col()+
+  geom_text(aes(label = paste0(round(percentage, 1), "%")), vjust = -0.5)+
+  scale_fill_manual(values =c(
+    "AMO" = "steelblue",
+    "APO" = "red",
+    "ATE" = "orange",
+    "IEO" = "purple"
+  ))+
+  theme_minimal() +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(x= "Orbit Class Type", y = "Percentage Potentially Hazardous", 
+       title = "Percentage of Potentially Hazardous Asteroids by Orbit Class",
+       subtitle = "Asteroids with an absolute magnitude of 22 or less") +
+  theme(legend.position = "none")
+```
+As predicted, the asteroids in the Apollo and Aten asteroids have the highest percentage of potentially hazardous asteroids, with Amor asteroids having the lowest percentage.
+
+#### Relative Velocity 
+
+#### Checking all Hazardous asteroids lie in moid < 0.05 and absolute magnitude < 22
+
+### Model Development
+
+#### Model Development and Preliminary Results (Kate first draft)
 
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
 
@@ -204,6 +234,7 @@ Our preliminary analysis also showed that NASA's two main hazard assessment crit
 In the next stage, we will investigate the unexpectedly high test ROC-AUC, check for missing data and differences between the training and test datasets, and verify that the evaluation procedure is consistent. We will then reassess the models' performance and determine how reliably the Independent Model can predict asteroid hazard status without directly using NASA's criteria.
 ## References
 
-[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved [Insert Retrieval Date, e.g., 18 October 2026], from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
-
+[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved [Insert Retrieval Date 18 October 2026], from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
+ 
+[2] https://cneos.jpl.nasa.gov/glossary/semimajor_axis.html date retrieved 30/11/26
 
