@@ -351,6 +351,26 @@ In line with NASA's hazard criteria, very few non-hazardous asteroids have a mis
 
 #### Checking all Hazardous asteroids lie in moid < 0.05 and absolute magnitude < 22
 
+```{r checking-all-PHA-also-satisfy-nasa-criterion, echo=FALSE}
+minimum_orbit_intersection_threshold <- 0.05
+absolute_magnitude_threshold <- 22
+# taken from https://cneos.jpl.nasa.gov/about/neo_groups.html
+ggplot(neo_dur_df, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_potentially_hazardous_asteroid)) +
+  geom_point(alpha = 0.2) +
+  facet_wrap(~is_potentially_hazardous_asteroid) +
+  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
+  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
+  labs(
+    x = "minimum orbit intersection (au)",
+    y = "absolute magnitude (H)",
+    title = "Visualising Nasa's hazard classification system",
+    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22)",
+    color = "is hazardous"
+  ) + 
+  theme_bw()
+```
+
+
 ### Model Development
 
 #### baseline model jonah
