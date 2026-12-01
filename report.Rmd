@@ -179,6 +179,7 @@ bind_rows(
   theme_minimal() +
   theme(legend.position = "none")
 ```
+
 The percentage of potentially hazardous asteroids for the whole data set is only 9.7 %. However, when filtering for asteroids that satisfy NASA's absolute magnitude criterion of 22 or less, the percentage of potentially hazardous asteroids jumps up to 24.4 percent. This highlights the class imbalance within our dataset, as a model could achieve an accuracy of 90.3% on the unfiltered dataset simply by classifying every asteroid as non-hazardous.
 
 #### Orbital Eccentricity
