@@ -13,6 +13,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```{r load-lib, include = FALSE}
 library(tidyverse)
 library(ggplot2)
+library(tidymodels)
 # Add any other libraries here
 
 ```
@@ -86,6 +87,11 @@ near_earth_object_for_earth <- neo_dur_df |>
          -miss_distance_kilometers1, -miss_distance_kilometers2, -miss_distance_kilometers3) |> 
   filter(orbiting_body0 == "Earth")
 
+## Training / Testing split:
+set.seed(1234)
+neo_split <- initial_split(near_earth_object_for_earth)
+neo_train <- training(neo_split)
+neo_test  <- testing(neo_split)
 
 ```
 
@@ -349,15 +355,18 @@ near_earth_object_for_earth %>%
 
 In line with NASA's hazard criteria, very few non-hazardous asteroids have a miss distance of less than 0.05 AU (the dashed line) when filtering for asteroids with an absolute magnitude of 22 or less. However, many potentially hazardous asteroids have miss distances greater than 0.05 AU. This highlights the difference between MOID and miss distance, as an asteroid's orbital path can pass close to Earth's without the asteroid itself passing within 0.05 AU during a particular close approach.
 
-#### Checking all Hazardous asteroids lie in moid < 0.05 and absolute magnitude < 22
+#### How NASA determines hazard status
+Of particular interest during our analysis was determining whether NASA’s own criteria for assessing the danger posed by a near-Earth-object agreed with the hazard status of NEOs in our data. According to NASA’s Center for Near Earth Object Studies (CNEOS), an asteroid is classified as potentially hazardous if it satisfies both of the following conditions [3 https://cneos.jpl.nasa.gov/about/neo_groups.html]:
+Its minimum orbit intersection (MOID) with Earth is less than 0.05 au.
+Its absolute magnitude is less than 22.0, corresponding to an estimated diameter of about 140 metres or greater.
+The following scatter plot illustrates the relationship between these two variables in our dataset, with observations coloured according to their hazard classification. The two dashed lines represent the respective thresholds used by NASA.  
 
-```{r checking-all-PHA-also-satisfy-nasa-criterion, echo=FALSE}
+```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
 minimum_orbit_intersection_threshold <- 0.05
 absolute_magnitude_threshold <- 22
-# taken from https://cneos.jpl.nasa.gov/about/neo_groups.html
-ggplot(neo_dur_df, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_potentially_hazardous_asteroid)) +
-  geom_point(alpha = 0.2) +
-  facet_wrap(~is_potentially_hazardous_asteroid) +
+ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous)) +
+  geom_point(alpha = 0.2, size = 0.3) +
+  facet_wrap(~is_hazardous) +
   geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
   geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
   labs(
@@ -367,13 +376,113 @@ ggplot(neo_dur_df, aes(minimum_orbit_intersection, absolute_magnitude_h, colour 
     subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22)",
     color = "is hazardous"
   ) + 
+  scale_colour_manual(
+    values = c(
+      "FALSE" = "steelblue",
+      "TRUE" = "firebrick"
+    )
+  ) +
   theme_bw()
 ```
 
 
-### Model Development
+It is evident that almost all potentially hazardous asteroids (PHAs) in our dataset fall within the bottom-left quadrant defined by these thresholds, where both MOID and absolute magnitude are below their respective limits. Conversely, the vast majority of non-hazardous NEOs lie outside this region. 
 
-#### baseline model jonah
+```{r zoomed-in-classification-plot, echo=FALSE}
+ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
+  geom_point(aes(
+    alpha = ifelse(
+      (minimum_orbit_intersection < 0.05 &
+         absolute_magnitude_h < 22 &
+         is_hazardous == FALSE) |
+      ((minimum_orbit_intersection > 0.05 |
+          absolute_magnitude_h > 22) &
+         is_hazardous == TRUE),
+      1, 0.8
+    )),
+    show.legend = FALSE
+  ) +
+  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
+  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
+  labs(
+    x = "minimum orbit intersection (au)",
+    y = "absolute magnitude (H)",
+    title = "Outliers in NASAs hazard classification system",
+    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22), outliers have higher opacity",
+    color = "is hazardous"
+  ) + 
+  coord_cartesian(ylim = c(21,23), xlim = c(0,0.1)) +
+  scale_colour_manual(
+    values = c(
+      "FALSE" = "steelblue",
+      "TRUE" = "firebrick"
+    )
+  ) +
+  theme_bw()
+```
+
+Interestingly, the relationship between NASA's classification criteria and the hazard labels in our dataset is *almost*, but not *entirely* consistent. Zooming into the region surrounding NASA's classification thresholds in the plot above reveals that there are a very small number of outliers: some NEOs satisfying both thresholds are classified as non-hazardous, while others that fail to satisfy both conditions are labelled as potentially hazardous. There are several potential explanations for this which warrant further investigation (e.g. uncertainties associated with absolute magnitude, changes in the classification system over time or other variables like velocity or impact probability affecting the overall classification).
+However, the zoomed-in plot also demonstrates that, despite these relatively few discrepancies, hazardous and non-hazardous asteroids are almost perfectly separated by the two lines representing NASA's classification thresholds. This suggests that MOID and absolute magnitude are highly informative predictors of hazard status, potentially encoding much of the information underlying the hazard classifications in our dataset.  
+
+### Predictive Modelling
+Our research goal was to determine the physical and orbital characteristics that are most associated with the hazard classification of a NEO. In order to answer this question we chose to create multiple models to compare, including a backward elimination model. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
+
+
+#### NASA criteria model
+```{r nasa_criteria_model, echo=FALSE, message=FALSE}
+nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h, data = neo_train)
+
+nasa_criteria_mod <- logistic_reg() %>%
+  set_engine("glm")
+
+nasa_criteria_wflow <- workflow() %>%
+  add_model(nasa_criteria_mod) %>%
+  add_recipe(nasa_criteria_rec)
+
+nasa_criteria_fit <- nasa_criteria_wflow %>%
+  fit(data = neo_train)
+
+nasa_criteria_train_pred <- predict(nasa_criteria_fit, neo_train, type = "prob") %>%
+  bind_cols(neo_train)
+
+nasa_criteria_test_pred <- predict(nasa_criteria_fit, neo_test, type = "prob") %>%
+  bind_cols(neo_test)
+
+nasa_criteria_train_auc <- nasa_criteria_train_pred %>%
+  roc_auc(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>% 
+  select(.estimate) %>% 
+  pull()
+
+nasa_criteria_test_auc <- nasa_criteria_test_pred %>%
+  roc_auc(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>% 
+  select(.estimate) %>% 
+  pull()
+```
+
+Our first predictive model was a multiple logistic regression model that attempted to predict hazard classification from absolute magnitude and MOID. During our exploratory data analysis we discovered a very high dependency of hazard classification on these two characteristics. Our aim for this model was therefore to find out how accurately a logistic regression model could reproduce NASA's potentially hazardous asteroid classifications and treat the result as a baseline to compare the predictive power of other variables to. 
+
+
+
+The model achieved an ROC-AUC of `r round(nasa_criteria_train_auc, 3)` and `r round(nasa_criteria_test_auc, 3)` on training and testing data respectively, confirming our hypothesis that these two variables almost directly encoded hazard classification. The ROC curve for this model on testing data is shown below.  
+
+```{r nasa_criteria_model_roccurve, echo=FALSE}
+tidy(nasa_criteria_fit)
+nasa_criteria_test_pred %>%
+  roc_curve(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>%
+  autoplot()
+```
 
 #### Brook orbit shape model
 
