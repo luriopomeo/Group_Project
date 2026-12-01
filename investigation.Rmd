@@ -1329,6 +1329,17 @@ neofe_train <- neofe_train %>%
 
 neofe_test <- neofe_test %>%
   left_join(body_data, by = "id")
+neofe_test <- neofe_test %>%
+  mutate(
+    diameter = (
+      estimated_diameter_kilometers_min +
+      estimated_diameter_kilometers_max
+    ) / 2,
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    )
+  )
 ```
 
 
@@ -1509,12 +1520,15 @@ anova(reduced_model, full_model, test = "Chisq")
 
 *This is the model that have everything:*
 ```{r}
+
 library(tidyverse)
 library(tidymodels)
+
 vars <- setdiff(
   names(asteroids_model),
   c("id", "is_hazardous")
 )
+
 set.seed(123)
 
 folds <- vfold_cv(
@@ -1523,9 +1537,9 @@ folds <- vfold_cv(
   strata = is_hazardous
 )
 
-cv_auc <- function(dropped) {
+cv_auc <- function(dropped1) {
 
-  predictors <- setdiff(vars, dropped)
+  predictors <- setdiff(vars, dropped1)
 
   asteroid_workflow <- workflow() %>%
     add_model(
@@ -1546,45 +1560,49 @@ cv_auc <- function(dropped) {
     filter(.metric == "roc_auc") %>%
     pull(mean)
 }
-dropped <- character(0)
 
-best <- cv_auc(dropped)
+dropped1 <- character(0)
 
-history <- tibble()
+best1 <- cv_auc(dropped1)
+
+history1 <- tibble()
 
 repeat {
 
-  remaining <- setdiff(vars, dropped)
+  remaining <- setdiff(vars, dropped1)
 
-  if (length(remaining) == 1) break
+  if (length(remaining) <= 1) break
 
   scores <- map_dbl(
     remaining,
-    ~ cv_auc(c(dropped, .x))
+    ~ cv_auc(c(dropped1, .x))
   )
 
-  history <- bind_rows(
-    history,
+  history1 <- bind_rows(
+    history1,
     tibble(
-      round = length(dropped) + 1,
+      round = length(dropped1) + 1,
       drop = remaining,
       cv_auc = scores
     )
   )
 
-  if (max(scores) <= best) break
+  if (max(scores) <= best1) break
 
-  dropped <- c(
-    dropped,
+  dropped1 <- c(
+    dropped1,
     remaining[which.max(scores)]
   )
 
-  best <- max(scores)
+  best1 <- max(scores)
 }
 
-dropped
-selected_vars <- setdiff(vars, dropped)
-selected_vars
+dropped1
+
+selected_vars1 <- setdiff(vars, dropped1)
+
+selected_vars1
+
 
 
 ```
@@ -1664,7 +1682,138 @@ repeat {
   best <- max(scores)
 }
 best
+selected_vars <- setdiff(vars, dropped)
+selected_vars
 ```
-*Model 1 uses the full set of available predictors, excluding five variables that did not improve its performance. It achieves an accuracy of over 99%, outperforming the model based only on the three parameters used by NASA (approximately 98%). However, this improvement comes at the cost of greater complexity, as the model uses 15 predictors rather than just three.
 
-Model 2 excludes the three NASA parameters from the beginning and performs feature selection using only the remaining variables. This makes the model more independent of NASA's existing hazard assessment criteria. Although its predictive performance is considerably lower, the model achieves a cross-validated ROC-AUC of 88%, it provides an alternative assessment based on independent characteristics.*
+
+
+*Model 1 uses the full set of available predictors, excluding five variables that did not improve its performance. It achieves an accuracy of over 99%, outperforming the model based only on the three parameters used by NASA (approximately 98.2%). However, this improvement comes at the cost of greater complexity, as the model uses 15 predictors rather than just three.
+
+Model 2 excludes the three NASA parameters from the beginning and performs feature selection using only the remaining variables. This makes the model more independent of NASA's existing hazard assessment criteria. Although its predictive performance is considerably lower, the model achieves a cross-validated ROC-AUC of 88.2%, it provides an alternative assessment based on independent characteristics.*
+```{r}
+
+# 1. Create both models
+
+full_model1 <- glm(
+  reformulate(selected_vars1, response = "is_hazardous"),
+  data = asteroids_model,
+  family = binomial
+)
+
+independent_model <- glm(
+  reformulate(selected_vars, response = "is_hazardous"),
+  data = asteroids_model,
+  family = binomial
+)
+
+
+# 2. Prepare test data
+
+neofe_test <- neofe_test %>%
+  mutate(
+    diameter = (
+      estimated_diameter_kilometers_min +
+      estimated_diameter_kilometers_max
+    ) / 2,
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    )
+  )
+
+
+# 3. Generate predictions
+
+pred_full <- predict(
+  full_model1,
+  newdata = neofe_test,
+  type = "response"
+)
+
+pred_independent <- predict(
+  independent_model,
+  newdata = neofe_test,
+  type = "response"
+)
+
+
+# 4. Add predictions to test data
+
+neofe_test <- neofe_test %>%
+  mutate(
+    pred_full = pred_full,
+    pred_independent = pred_independent
+  )
+
+
+# 5. Calculate ROC curves
+
+roc_full <- roc_curve(
+  neofe_test,
+  truth = is_hazardous,
+  pred_full,
+  event_level = "second"
+)
+
+roc_independent <- roc_curve(
+  neofe_test,
+  truth = is_hazardous,
+  pred_independent,
+  event_level = "second"
+)
+
+
+# 6. Plot both ROC curves together
+
+roc_comparison <- bind_rows(
+  roc_full %>% mutate(model = "Full model"),
+  roc_independent %>% mutate(model = "Independent model")
+)
+
+ggplot(
+  roc_comparison,
+  aes(
+    x = 1 - specificity,
+    y = sensitivity,
+    colour = model
+  )
+) +
+  geom_path(linewidth = 1) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "ROC Curve Comparison",
+    x = "False Positive Rate",
+    y = "True Positive Rate",
+    colour = "Model"
+  ) +
+  theme_minimal()
+
+
+# 7. Calculate AUC for both models
+
+auc_full <- roc_auc(
+  neofe_test,
+  truth = is_hazardous,
+  pred_full,
+  event_level = "second"
+)
+
+auc_independent <- roc_auc(
+  neofe_test,
+  truth = is_hazardous,
+  pred_independent,
+  event_level = "second"
+)
+
+bind_rows(
+  auc_full %>% mutate(model = "Full model"),
+  auc_independent %>% mutate(model = "Independent model")
+)
+
+```
+
