@@ -1384,7 +1384,7 @@ asteroids_model <- neofe_train %>%
   )
 ```
 
-*This is the model that have everything:*
+*This is the model that have everything:*.
 ```{r}
 
 library(tidyverse)
