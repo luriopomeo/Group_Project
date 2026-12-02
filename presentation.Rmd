@@ -1,6 +1,7 @@
 ---
-title: "Investigating NEOs"
-author: "Mean Girls <br> Kate, Lucio, Jonah, Brook, and Alfie"
+title: "Identifying the strongest indicators of potential hazard in Near-Earth Objects"
+subtitle: "Presentation subtitle (if any)"
+author: "Team name <br> Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
@@ -19,7 +20,7 @@ output:
 # Copy and paste the following code into your console to download and install
 # the `xaringan` package that contains all of the code which allows you 
 # to create presentation slides in Rmarkdown
-install.packages('xaringanthemer')
+install.packages('xaringan')
 ```
 
 
@@ -39,294 +40,34 @@ knitr::opts_chunk$set(fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618,
 
 ```{r load-data, include=FALSE}
 # Load your data here
-read.csv("data/neo_dur_df.csv")
+
 ```
 
 ```{r include=FALSE}
 
 #Background image
 style_xaringan(
-  title_slide_background_image = "img/asteroids-7570308_1280.jpg"
+  title_slide_background_image = "img/confetti.jpg"
 )
 ```
 
 class: center, middle
 
-## The goal of this project was to determine which physical and orbital characteristics were the strongest indicators of whether a Near-Earth Object (NEO) is classed as potentially hazardous or not using data from a NASA database named neo_dur_df.
+## A statement of the overall goal / research question
 
-## As a basis, we compared our models and findings with the NASA definition of a potentially hazardous NEO.
 ---
 
 class: inverse, center, middle
 
-# EDA
+# Section title
 
 ---
 
-# Explanatory Variables
+# Hello World
 
-We used 9 key variables, of which there were 8 predictor variables and one target variable:
+- Click the `Knit` button to compile your presentation
 
-- is_potentially_hazardous_asteroid - the target variable - a logical variable which gives TRUE or FALSE for each asteroid
-
-- minimum_orbit_intersection - describes the minimum distance between the two orbital paths of Earth and the asteroid in astronomical units (AU)
-
-- absolute_magnitude_h - inversely proportional to the estimated diameter of an asteroid
-
-- estimated_diameter_kilometers_min and estimated_diameter_kilometers_max
-
-- eccentricity - a measurement of how much the orbit differs from a perfect circle
-
-- orbit_class_type - includes 4 different categories of orbits
-
-- relative_velocity_0 - the relative velocity of the asteroid at the time of the first observation
-
-- miss_distance_kilometers_0, which is the minimum distance of the asteroid and earth within the first observation
-
----
-
-```{r proportion-hazardous-EDA ,echo=FALSE}
-bind_rows(
-  neo_dur_df |>
-    mutate(magnitude_group = "Unfiltered dataset"),
-
-  neo_dur_df |>
-    filter(absolute_magnitude_h <= 22) |>
-    mutate(magnitude_group = "Absolute magnitude ≤ 22")
-) |>
-  count(magnitude_group, is_hazardous) |>
-  group_by(magnitude_group) |>
-  mutate(percentage = 100 * n / sum(n)) |>
-  ungroup() |>
-  ggplot(aes(x = is_hazardous,
-             y = percentage,
-             fill = is_hazardous)) +
-  geom_col(alpha = 0.7,colour = "black") +
-  geom_text(
-    aes(label = paste0(round(percentage, 1), "%")),
-    vjust = -0.5
-  ) +
-  facet_wrap(~magnitude_group) +
-  scale_fill_manual(values = c(
-    "FALSE" = "steelblue",
-    "TRUE" = "red"
-  )) +
-  scale_y_continuous(
-    expand = expansion(mult = c(0, 0.15))
-  ) +
-  labs(
-    title = "Distribution of Hazard Classification",
-    subtitle = "Effect of filtering by absolute magnitude",
-    x = "Potentially Hazardous",
-    y = "Percentage of Asteroids"
-  ) +
-  theme_minimal() +
-  theme(legend.position = "none")
-```
-
----
-
-```{r eccentricity-eda, echo=FALSE}
-
-orbit_eccentricity <- neo_dur_df |>
-  filter(absolute_magnitude_h <= 22)
-
-ggplot(orbit_eccentricity,
-       aes(x = is_hazardous,
-           y = eccentricity,
-           fill = is_hazardous)) +
-  geom_boxplot(alpha = 0.7) +
-  labs(
-    title = "Orbital Eccentricity by Hazard Classification",
-    subtitle = "Asteroids with an absolute magnitude ≤ 22",
-    x = "Potentially Hazardous",
-    y = "Orbital Eccentricity"
-  ) +
-  theme_minimal() +
-  theme(legend.position = "none") +
-  scale_fill_manual(values = c(
-    "FALSE" = "steelblue",
-    "TRUE" = "red"
-  ))
-
-```
-
----
-
-```{r number-per-class-EDA, echo=FALSE}
-neo_dur_df |>
-  group_by(orbit_class_type) |> 
-  filter(absolute_magnitude_h <= 22) |> 
-  summarise( n = n()) |> 
-  knitr::kable(col.names = c("Orbit Class Type", "Number of Observed Asteroids with Orbit Type"))
-
-```
-
----
-
-```{r relative-velocity-density-eda, echo=FALSE}
-near_earth_object_for_earth %>%
-  filter(absolute_magnitude_h <= 22) %>%
-  ggplot(
-    mapping = aes(
-      x = relative_velocity0,
-      colour = is_hazardous)
-  ) +
-  geom_density() +
-  labs(
-    title = "Relative Velocity by Hazard Classification",
-    subtitle = "Earth close approaches and absolute magnitude ≤ 22",
-    x = "Relative Velocity (km/s)",
-    y = "Density",
-    colour = "Potentially Hazardous"
-  ) +
-  scale_colour_manual(values = c(
-    "TRUE" = "red",
-    "FALSE" = "steelblue"
-  )) +
-  theme_minimal()
-```
-
----
-
-```{r miss-distance-eda, echo=FALSE}
-near_earth_object_for_earth %>%
-  filter(absolute_magnitude_h <= 22) %>%
-  ggplot(
-    mapping = aes(
-      x = miss_distance_kilometers0,
-      colour = is_hazardous)
-  ) +
-  geom_density() +
-  labs(
-    title = "Miss Distance by Hazard Classification",
-    subtitle = "Earth close approaches and absolute magnitude ≤ 22",
-    x = "Miss Distance (km)",
-    y = "Density",
-    colour = "Potentially Hazardous", 
-    caption = "Dashed line represents NASA's 0.05 AU MOID threshold for baseline"
-  ) +
-   scale_colour_manual(values = c(
-  "TRUE" = "red",
-  "FALSE" = "steelblue"
-  )) +
-  geom_vline(xintercept = 7479893.54 , color="black", linetype="dashed") +
-  theme_minimal()
-```
-
----
-
-```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
-minimum_orbit_intersection_threshold <- 0.05
-absolute_magnitude_threshold <- 22
-ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous)) +
-  geom_point(alpha = 0.2, size = 0.3) +
-  facet_wrap(~is_hazardous) +
-  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
-  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
-  labs(
-    x = "minimum orbit intersection (au)",
-    y = "absolute magnitude (H)",
-    title = "Visualising Nasa's hazard classification system",
-    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22)",
-    color = "is hazardous"
-  ) + 
-  scale_colour_manual(
-    values = c(
-      "FALSE" = "steelblue",
-      "TRUE" = "firebrick"
-    )
-  ) +
-  theme_bw()
-```
-
----
-
-```{r zoomed-in-classification-plot, echo=FALSE}
-ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
-  geom_point(aes(
-    alpha = ifelse(
-      (minimum_orbit_intersection < 0.05 &
-         absolute_magnitude_h < 22 &
-         is_hazardous == FALSE) |
-      ((minimum_orbit_intersection > 0.05 |
-          absolute_magnitude_h > 22) &
-         is_hazardous == TRUE),
-      1, 0.8
-    )),
-    show.legend = FALSE
-  ) +
-  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
-  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
-  labs(
-    x = "minimum orbit intersection (au)",
-    y = "absolute magnitude (H)",
-    title = "Outliers in NASAs hazard classification system",
-    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22), outliers have higher opacity",
-    color = "is hazardous"
-  ) + 
-  coord_cartesian(ylim = c(21,23), xlim = c(0,0.1)) +
-  scale_colour_manual(
-    values = c(
-      "FALSE" = "steelblue",
-      "TRUE" = "firebrick"
-    )
-  ) +
-  theme_bw()
-```
-
----
-
-```{r nasa_criteria_model, echo=FALSE, message=FALSE}
-nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h, data = neo_train)
-
-nasa_criteria_mod <- logistic_reg() %>%
-  set_engine("glm")
-
-nasa_criteria_wflow <- workflow() %>%
-  add_model(nasa_criteria_mod) %>%
-  add_recipe(nasa_criteria_rec)
-
-nasa_criteria_fit <- nasa_criteria_wflow %>%
-  fit(data = neo_train)
-
-nasa_criteria_train_pred <- predict(nasa_criteria_fit, neo_train, type = "prob") %>%
-  bind_cols(neo_train)
-
-nasa_criteria_test_pred <- predict(nasa_criteria_fit, neo_test, type = "prob") %>%
-  bind_cols(neo_test)
-
-nasa_criteria_train_auc <- nasa_criteria_train_pred %>%
-  roc_auc(
-    truth = is_hazardous,
-    .pred_TRUE,
-    event_level = "second"
-  ) %>% 
-  select(.estimate) %>% 
-  pull()
-
-nasa_criteria_test_auc <- nasa_criteria_test_pred %>%
-  roc_auc(
-    truth = is_hazardous,
-    .pred_TRUE,
-    event_level = "second"
-  ) %>% 
-  select(.estimate) %>% 
-  pull()
-```
-
----
-
-```{r nasa_criteria_model_roccurve, echo=FALSE}
-tidy(nasa_criteria_fit)
-nasa_criteria_test_pred %>%
-  roc_curve(
-    truth = is_hazardous,
-    .pred_TRUE,
-    event_level = "second"
-  ) %>%
-  autoplot()
-```
+- Make sure to commit and push all resulting files to your GitHub repo
 
 ---
 

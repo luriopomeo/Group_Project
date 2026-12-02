@@ -1,6 +1,6 @@
 ---
-title: "Identifying the strongest indicators of potential hazard in near-Earth objects"
-author: "by Mean Girls: Lucio, Brook, Kate, Jonah & Alfie"
+title: "Identifying the strongest indicators of potential hazard in Near-Earth Objects"
+author: "by Mean Girls: Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
 date: "`r Sys.Date()`"
 output: html_document
 ---
