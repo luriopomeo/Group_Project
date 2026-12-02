@@ -488,20 +488,8 @@ nasa_criteria_test_pred %>%
 Orbital Geometry Logistic Regression Model
 ```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #set up training and testing data 
-set.seed(6767)
-neo_testtraining <- initial_split(
-  neo_dur_df,
-  prop = 0.8,
-  strata = is_hazardous
-)
-neo_train <- training(neo_testtraining)
-neo_test <- testing(neo_testtraining)
-
-dim(neo_train)
-dim(neo_test)
-prop.table(table(neo_train$is_hazardous))
-
-prop.table(table(neo_test$is_hazardous))
+neo_train <- neofe_train
+neo_test <- neofe_test
 ```
 
 ```{r, echo=FALSE, warning=FALSE,message=FALSE}
