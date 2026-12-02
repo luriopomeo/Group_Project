@@ -1420,22 +1420,6 @@ summary(full_model)
 
 
 ```{r}
-predictions <- predict(
-  full_model,
-  type = "response"
-)
-asteroids_model %>%
-  roc_curve(
-    truth = is_hazardous,
-    .hazardous,
-    event_level = "second"
-  ) %>%
-  autoplot()
-
-```
-
-
-```{r}
 correlations <- asteroids_model %>%
   select(
     -id,
