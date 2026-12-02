@@ -1082,7 +1082,7 @@ neofe_test <- neofe_test %>%
   )
 ```
 
-```{r,echo=FALSE}
+```{r,echo=FALSE,warning=FALSE,message=FALSE}
 #Dataset preparation
 
 #The initial modelling dataset was expanded by adding further orbital and observational characteristics from the original dataset. These variables were selected to investigate a broader range of potential predictors of asteroid hazard classification, including orbital properties and the quality and extent of observational data.
@@ -1125,7 +1125,7 @@ asteroids_model <- neofe_train %>%
 ```
 
 *This is the model that have everything:*
-```{r,echo=FALSE}
+```{r,echo=FALSE,warning=FALSE,message=FALSE}
 
 library(tidyverse)
 library(tidymodels)
@@ -1213,8 +1213,9 @@ selected_vars1
 
 ```
 
-*This is the model that have everything but "diameter", "minimum_orbit_intersection","absolute_magnitude_h". We call it interdependent model:*
-```{r, echo=FALSE}
+*The Independent Model excludes estimated diameter, minimum orbit intersection distance and absolute magnitude before performing backward feature selection.*
+
+```{r, echo=FALSE, warning= FALSE, message=FALSE}
 library(tidyverse)
 library(tidymodels)
 vars <- setdiff(
@@ -1293,7 +1294,7 @@ selected_vars
 ```
 
 
-```{r, echo=FALSE}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 
 # 1. Create both models
 
@@ -1421,19 +1422,19 @@ bind_rows(
 
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
 
-Both models were developed using backward feature selection, starting with an initial set of 20 candidate predictors. For the Independent Model, three parameters associated with NASA's existing hazard assessment approach were excluded before feature selection, leaving 17 candidate predictors. The selection procedure then iteratively removed predictors when doing so improved the mean ROC-AUC obtained through five-fold cross-validation.
+Both models were developed using backward feature selection, starting with an initial set of 20 candidate predictors. For the Independent Model, we started with the same 20 candidates excluding variables associated with NASA's hazard classification criteria (MOID, Estimated diameter and absolute magnitude), leaving 17 candidate predictors. The selection procedure then iteratively removed predictors when doing so improved the mean ROC-AUC obtained through five-fold cross-validation.
 
 As a result, the Full Model retained 15 predictors, while the Independent Model retained 14 predictors. The purpose of this comparison is to investigate whether asteroid hazard status can be predicted effectively using alternative characteristics, without relying directly on NASA's existing criteria.
 
+Interestingly, relative velocity, Jupiter's Tisserand invariant, orbital period and mean anomaly were removed during backward feature selection for the Full Model but retained in the Independent Model. This suggests that these variables may provide more useful predictive information in the absence of NASA's defining criteria.
+
+Eccentricity, inclination, semi-major axis and miss distance were retained in both models, supporting their investigation during our exploratory data analysis. However, given the strong correlations between several orbital characteristics, their retention does not necessarily establish their individual importance.
+
 Both models were trained using the training dataset. Their performance was evaluated using ROC-AUC, with five-fold cross-validation used during feature selection.
 
-The cross-validation results for the Independent Model were relatively consistent across the five folds, with a mean ROC-AUC of 0.882. Its ROC-AUC on the training dataset was 0.884, suggesting consistent performance during cross-validation and training.
+The cross-validation results for the Independent Model were relatively consistent across the five folds, with a mean ROC-AUC of 0.882. Its ROC-AUC on the training dataset was 0.884, suggesting consistent performance during cross-validation and training. Both models also performed well on the unseen testing dataset, with the Full Model and Independent Model achieving an AUROC of 0.988 and 0.877, respectively. The consistency between the training and testing results for the Independent Model suggests little evidence of overfitting. Despite excluding NASA's defining criteria, the Independent Model still performed well, suggesting that alternative orbital and observational characteristics are useful predictors of asteroid hazard classification.
 
-However, the test results were unexpectedly high. Both models achieved a ROC-AUC of approximately 0.988, despite having different predictors and substantially different predicted probabilities. This discrepancy between cross-validation and test performance requires further investigation.
-
-Our preliminary analysis also showed that NASA's two main hazard assessment criteria, minimum orbit intersection distance and absolute magnitude, almost perfectly reproduce the hazard classification in our dataset, with only 10 disagreements among 4,981 test observations. This suggests that the target variable is strongly associated with these criteria and may also be predictable from other, correlated orbital characteristics.
-
-In the next stage, we will investigate the unexpectedly high test ROC-AUC, check for missing data and differences between the training and test datasets, and verify that the evaluation procedure is consistent. We will then reassess the models' performance and determine how reliably the Independent Model can predict asteroid hazard status without directly using NASA's criteria.
+During feature selection, some models produced fitted probabilities numerically equal to zero or one, indicating possible separation. This may be due to predictors strongly associated with NASA's hazard classification criteria, allowing the model to distinguish between some hazardous and non-hazardous asteroids with near certainty. Although this does not necessarily invalidate the models' predictive performance, caution should be taken when interpreting individual regression coefficients.
 
 ## Most Important Predictors
 
