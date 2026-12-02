@@ -1,7 +1,7 @@
 ---
 title: "Identifying the strongest indicators of potential hazard in Near-Earth Objects"
-subtitle: "Presentation subtitle (if any)"
-author: "Team name <br> Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
+subtitle: "Orbital and physical characteristics as predictors of hazard classification"
+author: "Mean Girls <br> Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
@@ -11,206 +11,522 @@ output:
     nature:
       ratio: "16:9"
       highlightStyle: github
-      highlightLines: true
       countIncrementalSlides: false
-      
 ---
 
-```{r install-package, include = FALSE, eval = FALSE}
-# Copy and paste the following code into your console to download and install
-# the `xaringan` package that contains all of the code which allows you 
-# to create presentation slides in Rmarkdown
-install.packages('xaringan')
-```
-
-
-```{r load-packages, include = FALSE}
-# Add any additional packages you need to this chunk
+```{r setup, include=FALSE}
 library(tidyverse)
 library(tidymodels)
-library(palmerpenguins)
 library(knitr)
 library(xaringanthemer)
-```
-
-```{r setup, include=FALSE}
-# For better figure resolution
-knitr::opts_chunk$set(fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618, out.width = "80%")
-```
-
-```{r load-data, include=FALSE}
-# Load your data here
-
-```
-
-```{r include=FALSE}
-
-#Background image
-style_xaringan(
-  title_slide_background_image = "img/confetti.jpg"
-)
+style_xaringan()
+knitr::opts_chunk$set(echo=FALSE, message=FALSE, warning=FALSE,
+                      fig.retina=2, dpi=150, fig.width=6, fig.height=4,
+                      out.width="100%", fig.align="center")
+neo_dur_df <- read_csv("data/neo_dur_df.csv", show_col_types=FALSE) |>
+  mutate(is_potentially_hazardous_asteroid = as.factor(is_potentially_hazardous_asteroid)) |>
+  rename(is_hazardous = is_potentially_hazardous_asteroid)
+near_earth_object_for_earth <- neo_dur_df |>
+  select(-orbiting_body1, -orbiting_body2, -orbiting_body3,
+         -relative_velocity1, -relative_velocity2, -relative_velocity3,
+         -miss_distance_kilometers1, -miss_distance_kilometers2,
+         -miss_distance_kilometers3) |>
+  filter(orbiting_body0 == "Earth")
+# Same shared split as the report on 2 December 2026.
+set.seed(6767)
+neo_split <- initial_split(near_earth_object_for_earth)
+neofe_train <- training(neo_split)
+neofe_test <- testing(neo_split)
+bright_neo <- neo_dur_df |> filter(absolute_magnitude_h <= 22)
+bright_earth <- near_earth_object_for_earth |> filter(absolute_magnitude_h <= 22)
+hazard_pct <- function(d) 100 * mean(d$is_hazardous == "TRUE", na.rm=TRUE)
+med <- function(d, v, h) median(d[[v]][d$is_hazardous == h], na.rm=TRUE)
+hazard_colours <- c("FALSE"="steelblue", "TRUE"="firebrick")
+slide_theme <- theme_minimal(base_size=15) +
+  theme(plot.title=element_text(face="bold",size=15),
+        plot.subtitle=element_text(size=11), plot.caption=element_text(size=10),
+        legend.position="bottom")
 ```
 
 class: center, middle
 
-## A statement of the overall goal / research question
+# Research question
+
+## Which physical and orbital characteristics are the strongest indicators of potential hazard in near-Earth objects?
+
+We compare models using NASA's classification criteria with models excluding those criteria and related diameter estimates.
+
+???
+
+Monitoring near-Earth objects is important for planetary defence. We predict the existing hazard classification, not the probability of a future collision. Our aim is to distinguish reproducing NASA's labels from identifying other useful predictors.
 
 ---
 
-class: inverse, center, middle
-
-# Section title
-
----
-
-# Hello World
-
-- Click the `Knit` button to compile your presentation
-
-- Make sure to commit and push all resulting files to your GitHub repo
-
----
-
-class: inverse, middle, center
-
-# Using xaringan
-
----
-
-# xaringan
-
-- The presentation is created using the `xaringan` package
-
-- Use `---` to separate slides and `--` for incremental builds
-
---
-
-- Like this
-
----
-
-# Layouts
-
-You can use plain text
-
-- or bullet points
+# Our dataset
 
 .pull-left[
-or text in two columns $^*$
+## `r format(nrow(neo_dur_df), big.mark=",")` observations
+
+- NASA Near-Earth Objects (NEO) Full Dataset, obtained from Kaggle.
+- Physical characteristics, orbital elements and up to four recorded close approaches.
+- Response: `is_hazardous` (TRUE / FALSE).
 ]
 .pull-right[
-- like
-- this
+## `r format(nrow(near_earth_object_for_earth), big.mark=",")` observations
+
+- Retain rows whose first listed close approach is with Earth for close-approach analysis and modelling.
+- Use relative velocity and miss distance from that approach.
+- Shared 75% training / 25% testing split.
 ]
 
-.footnote[
-[*] And add footnotes
-]
+.footnote[Sources: NASA NEO Full Dataset [1]; NASA CNEOS glossary [2].]
+
+???
+
+The report describes 44 variables. The Earth filter uses only the first listed approach, not every Earth encounter. The magnitude filter used in some exploratory plots is not applied to the modelling dataset.
 
 ---
 
-# Code
-
-```{r boring-regression}
-# a boring regression
-model <- lm(dist ~ speed, data = cars)
-tidy(model)
-glance(model)
-```
-
----
-
-# Plots
-
-```{r recode-species, echo = FALSE}
-# In this chunk I'm doing a bunch of analysis that I don't want to present 
-# in my slides. But I need the resulting data frame for a plot I want to present.
-iris_modified <- iris %>%
-  mutate(Species = fct_other(Species, keep = "setosa"))
-```
-
-```{r plot-iris, echo = FALSE}
-# Code hidden with echo = FALSE
-# Uses modified iris dataset from previous chunk
-# Play around with height and width until you're happy with the look
-ggplot(data = iris_modified, mapping = aes(x = Sepal.Width, y = Sepal.Length, color = Species)) +
-  geom_point() + 
-  theme_minimal() # theme options: https://ggplot2.tidyverse.org/reference/ggtheme.html
-```
-
----
-
-## Plot and text
+# Why accuracy alone is misleading
 
 .pull-left[
-- Some text
-- goes here
+- **`r round(hazard_pct(neo_dur_df),1)`%** potentially hazardous in the full dataset.
+- **`r round(hazard_pct(bright_neo),1)`%** after filtering to absolute magnitude ≤ 22.
+- Always predicting non-hazardous would achieve **`r round(100-hazard_pct(neo_dur_df),1)`% accuracy** on the full dataset.
+
+We therefore assess discrimination using **ROC-AUC**.
 ]
 .pull-right[
-```{r warning=FALSE, out.width="100%", fig.width=4, echo=FALSE}
-# see how I changed out.width and fig.width from defaults
-# to make the figure bigger
-ggplot(penguins, aes(x = bill_length_mm, y = species, color = species)) +
-  geom_boxplot() +
-  theme_minimal()
+```{r hazard-distribution}
+bind_rows(neo_dur_df |> mutate(group="Full dataset"),
+          bright_neo |> mutate(group="Magnitude ≤ 22")) |>
+  count(group,is_hazardous) |> group_by(group) |>
+  mutate(percentage=100*n/sum(n)) |> ungroup() |>
+  ggplot(aes(is_hazardous,percentage,fill=is_hazardous)) +
+  geom_col(alpha=.8,colour="black") +
+  geom_text(aes(label=paste0(round(percentage,1),"%")),vjust=-.5,size=4) +
+  facet_wrap(~group) + scale_fill_manual(values=hazard_colours) +
+  scale_y_continuous(expand=expansion(mult=c(0,.15))) +
+  labs(x="Potentially hazardous",y="Percentage") +
+  slide_theme + theme(legend.position="none")
 ```
 ]
 
+???
+
+The magnitude filter lets us investigate orbital associations among objects satisfying the brightness criterion. Accuracy alone would conceal poor detection of the minority class.
+
 ---
 
-# Tables
+# Does orbital eccentricity matter?
 
-If you want to generate a table, make sure it is in the HTML format (instead of Markdown or other formats), e.g.,
+.pull-left[
+Eccentricity measures how elongated an orbit is.
 
-```{r iris-table, echo = FALSE}
-kable(head(iris), format = "html")
+- Hazardous median: **`r round(med(bright_neo,"eccentricity","TRUE"),3)`**.
+- Non-hazardous median: **`r round(med(bright_neo,"eccentricity","FALSE"),3)`**.
+
+The large overlap suggests eccentricity alone is insufficient for prediction.
+]
+.pull-right[
+```{r eccentricity}
+ggplot(bright_neo,aes(is_hazardous,eccentricity,fill=is_hazardous)) +
+  geom_boxplot(alpha=.7) + scale_fill_manual(values=hazard_colours) +
+  labs(subtitle="Absolute magnitude ≤ 22",x="Potentially hazardous",y="Eccentricity") +
+  slide_theme + theme(legend.position="none")
+```
+]
+
+???
+
+We hypothesised that elongated orbits could be more likely to cross Earth's orbit. The hazardous group has a slightly higher median, but the distributions overlap considerably. This is an association, not evidence of causation.
+
+---
+
+# Orbital class and potential hazard
+
+.pull-left[
+- **Apollo / Aten:** Earth-crossing orbital classes.
+- **Amor:** approaches Earth's orbit from outside.
+- **Atira:** orbit lies inside Earth's orbit.
+
+Apollo and Aten have the highest hazardous proportions in the magnitude-filtered sample.
+]
+.pull-right[
+```{r orbital-class}
+bright_neo |> group_by(orbit_class_type) |>
+  summarise(percentage=100*mean(is_hazardous=="TRUE",na.rm=TRUE),.groups="drop") |>
+  ggplot(aes(orbit_class_type,percentage,fill=orbit_class_type)) +
+  geom_col(alpha=.8,colour="black") +
+  geom_text(aes(label=paste0(round(percentage,1),"%")),vjust=-.5,size=4) +
+  geom_hline(yintercept=hazard_pct(bright_neo),linetype="dashed") +
+  scale_y_continuous(expand=expansion(mult=c(0,.18))) +
+  scale_fill_manual(values=c(AMO="green4",APO="cyan4",ATE="orange",IEO="purple")) +
+  labs(subtitle="Absolute magnitude ≤ 22",x="Orbital class",y="Potentially hazardous (%)",
+       caption="Dashed line: overall filtered hazard proportion") +
+  slide_theme + theme(legend.position="none")
+```
+]
+
+???
+
+This supports our hypothesis that orbital class may be informative. Atira has only `r sum(bright_neo$orbit_class_type == "IEO", na.rm=TRUE)` observations after filtering, so interpret its estimated proportion cautiously. Definitions follow CNEOS [2].
+
+---
+
+# Relative velocity
+
+.pull-left[
+Median relative velocity at Earth close approach:
+
+- Hazardous: **`r round(med(bright_earth,"relative_velocity0","TRUE"),2)` km/s**.
+- Non-hazardous: **`r round(med(bright_earth,"relative_velocity0","FALSE"),2)` km/s**.
+
+The hazardous distribution is shifted to the right, but there is substantial overlap.
+]
+.pull-right[
+```{r relative-velocity}
+ggplot(bright_earth,aes(relative_velocity0,colour=is_hazardous)) +
+  geom_density(linewidth=1) + scale_colour_manual(values=hazard_colours) +
+  labs(subtitle="Earth approaches; magnitude ≤ 22",x="Relative velocity (km/s)",
+       y="Density",colour="Hazardous") + slide_theme
+```
+]
+
+???
+
+Both distributions are positively skewed. Relative velocity might contribute to a multivariable model, but cannot reliably classify asteroids by itself.
+
+---
+
+# Miss distance is not MOID
+
+.pull-left[
+- **Miss distance:** separation during a particular close approach.
+- **MOID:** minimum separation between the two orbital paths.
+
+Many potentially hazardous asteroids have an observed miss distance greater than 0.05 AU.
+]
+.pull-right[
+```{r miss-distance}
+ggplot(bright_earth,aes(miss_distance_kilometers0/1e6,colour=is_hazardous)) +
+  geom_density(linewidth=1) + geom_vline(xintercept=7.47989354,linetype="dashed") +
+  scale_colour_manual(values=hazard_colours) +
+  labs(subtitle="Earth approaches; magnitude ≤ 22",x="Miss distance (million km)",
+       y="Density",colour="Hazardous",caption="Dashed line: 0.05 AU for comparison only") + slide_theme
+```
+]
+
+???
+
+The dashed line is a reference distance, not a classification threshold for individual approaches. Orbital paths can be close even when the actual objects are not close during the observed encounter.
+
+---
+
+# How closely do the data follow NASA's criteria?
+
+A potentially hazardous asteroid satisfies **both**: MOID ≤ 0.05 AU and absolute magnitude H ≤ 22 [3].
+
+.pull-left[
+```{r nasa-thresholds, fig.height=3.6}
+ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
+  geom_point(alpha=.3,size=.5) + facet_wrap(~is_hazardous) +
+  geom_vline(xintercept=.05,linetype="dashed") + geom_hline(yintercept=22,linetype="dashed") +
+  scale_colour_manual(values=hazard_colours) +
+  labs(title="Full distribution",x="MOID (AU)",y="Absolute magnitude") +
+  slide_theme + theme(legend.position="none")
+```
+]
+.pull-right[
+```{r nasa-thresholds-zoom, fig.height=3.6}
+ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
+  geom_point(alpha=.5,size=1) + geom_vline(xintercept=.05,linetype="dashed") +
+  geom_hline(yintercept=22,linetype="dashed") + coord_cartesian(xlim=c(0,.1),ylim=c(21,23)) +
+  scale_colour_manual(values=hazard_colours) +
+  labs(title="Zoom near thresholds",x="MOID (AU)",y="Absolute magnitude",colour="Hazardous") + slide_theme
+```
+]
+
+???
+
+Most hazardous observations satisfy both criteria while most non-hazardous observations do not. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and magnitude as a benchmark rather than treating them as novel predictors.
+
+---
+
+# Predictive modelling: our approach
+
+.pull-left[
+## Criteria-inclusive
+
+- Start with MOID and absolute magnitude as a benchmark.
+- Investigate whether adding predictors improves discrimination.
+]
+.pull-right[
+## Criteria-excluded
+
+- Exclude MOID, absolute magnitude and estimated diameter.
+- Investigate whether alternative characteristics can distinguish hazardous objects.
+]
+
+**Evaluation:** shared 75/25 training/testing split; ROC-AUC to assess discrimination.
+
+???
+
+Using the same held-out observations allows a fair comparison. High benchmark performance is expected because its predictors define the existing labels.
+
+---
+
+# Benchmark: NASA criteria model
+
+```{r nasa-criteria-fit, include=FALSE}
+nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h,data=neofe_train)
+nasa_criteria_mod <- logistic_reg() |> set_engine("glm")
+nasa_criteria_fit <- workflow() |> add_model(nasa_criteria_mod) |>
+  add_recipe(nasa_criteria_rec) |> fit(data=neofe_train)
+nasa_criteria_train_pred <- predict(nasa_criteria_fit,neofe_train,type="prob") |> bind_cols(neofe_train)
+nasa_criteria_test_pred <- predict(nasa_criteria_fit,neofe_test,type="prob") |> bind_cols(neofe_test)
+nasa_criteria_train_auc <- nasa_criteria_train_pred |>
+  roc_auc(truth=is_hazardous,.pred_TRUE,event_level="second") |> pull(.estimate)
+nasa_criteria_test_auc <- nasa_criteria_test_pred |>
+  roc_auc(truth=is_hazardous,.pred_TRUE,event_level="second") |> pull(.estimate)
 ```
 
+.pull-left[
+Multiple logistic regression with two predictors:
+
+- Minimum orbit intersection distance
+- Absolute magnitude
+
+## `r sprintf("%.3f",nasa_criteria_test_auc)` test ROC-AUC
+
+Training ROC-AUC: `r sprintf("%.3f",nasa_criteria_train_auc)`
+
+Our benchmark for reproducing NASA's classification.
+]
+.pull-right[
+```{r nasa-criteria-roc}
+nasa_criteria_test_pred |> roc_curve(truth=is_hazardous,.pred_TRUE,event_level="second") |>
+  autoplot() + labs(title="ROC curve: held-out test set") + slide_theme
+```
+]
+
+???
+
+ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations, not classification accuracy. The figures are recalculated when knitting, using the current shared split. The criteria are directly involved in defining the target.
+
+<!-- Insert Brook's orbit shape EDA and model here when completed. -->
+
 ---
 
-# Images
+```{r backward-selection-models, include=FALSE, cache=TRUE, cache.extra=tools::md5sum("data/neo_dur_df.csv")}
+# Reproduce the report's backward selection, using the existing shared split.
+# Compute changed_body directly in row order to avoid multiplying observations
+# if the source contains duplicate asteroid IDs.
+earth_rows <- neo_dur_df |> filter(orbiting_body0 == "Earth")
+changed_body <- earth_rows |>
+  select(orbiting_body0, orbiting_body1, orbiting_body2, orbiting_body3) |>
+  pmap_lgl(function(...) {
+    bodies <- c(...)
+    bodies <- bodies[!is.na(bodies) & bodies != ""]
+    n_distinct(bodies) > 1
+  })
+model_earth <- near_earth_object_for_earth |>
+  mutate(changed_body = changed_body,
+         diameter = (estimated_diameter_kilometers_min +
+                     estimated_diameter_kilometers_max) / 2,
+         is_hazardous = factor(is_hazardous, levels=c("FALSE", "TRUE")))
+# Identical seed, row order and unstratified split as the report/benchmark.
+set.seed(6767)
+kate_split <- initial_split(model_earth)
+kate_train <- training(kate_split)
+kate_test <- testing(kate_split)
+stopifnot(identical(kate_split$in_id, neo_split$in_id),
+          identical(as.character(kate_test$is_hazardous),
+                    as.character(neofe_test$is_hazardous)),
+          identical(kate_test$id, neofe_test$id))
 
-```{r castle, echo = FALSE, out.width = "55%", fig.align = "center", fig.cap = "Image credit: Photo by Jörg Angeli on Unsplash."}
-include_graphics("img/edinburgh-castle.jpg")
+candidate_vars <- c(
+  "eccentricity", "inclination", "semi_major_axis",
+  "miss_distance_kilometers0", "relative_velocity0",
+  "jupiter_tisserand_invariant", "changed_body", "orbital_period",
+  "perihelion_distance", "aphelion_distance", "mean_motion",
+  "ascending_node_longitude", "perihelion_argument", "mean_anomaly",
+  "orbit_uncertainty", "data_arc_in_days", "observations_used",
+  "absolute_magnitude_h", "minimum_orbit_intersection", "diameter"
+)
+excluded_vars <- c("absolute_magnitude_h", "minimum_orbit_intersection", "diameter")
+asteroids_model <- kate_train |> select(id, is_hazardous, all_of(candidate_vars))
+set.seed(123)
+folds <- vfold_cv(asteroids_model, v=5, strata=is_hazardous)
+
+# Retain the same greedy rule as Kate: remove one predictor only if mean
+# five-fold CV ROC-AUC improves. Do not select predictors using test data.
+cv_auc <- function(predictors) {
+  wf <- workflow() |>
+    add_model(logistic_reg() |> set_engine("glm")) |>
+    add_formula(reformulate(predictors, response="is_hazardous"))
+  res <- fit_resamples(wf, resamples=folds, metrics=metric_set(roc_auc))
+  collect_metrics(res) |> filter(.metric == "roc_auc") |> pull(mean)
+}
+backward_select <- function(vars) {
+  remaining <- vars
+  best <- cv_auc(remaining)
+  if (length(best) != 1 || !is.finite(best)) stop("Initial CV score unavailable")
+  repeat {
+    if (length(remaining) <= 1) break
+    scores <- map_dbl(remaining, function(v) cv_auc(setdiff(remaining,v)))
+    scores[!is.finite(scores)] <- -Inf
+    winner <- which.max(scores)
+    if (scores[winner] <= best) break
+    remaining <- remaining[-winner]
+    best <- scores[winner]
+  }
+  list(vars=remaining, cv_auc=best)
+}
+full_selection <- backward_select(candidate_vars)
+independent_selection <- backward_select(setdiff(candidate_vars,excluded_vars))
+stopifnot(!any(independent_selection$vars %in% excluded_vars))
+full_model1 <- glm(reformulate(full_selection$vars,response="is_hazardous"),
+                   data=asteroids_model,family=binomial)
+independent_model <- glm(reformulate(independent_selection$vars,response="is_hazardous"),
+                         data=asteroids_model,family=binomial)
+
+# Cache only the expensive fitting stage. Test predictions are computed below.
 ```
 
-Or you can also include a full page image. See next slide.
-
----
-
-
-class: inverse, center, middle
-background-image: url(img/edinburgh-castle.jpg)
-background-size: contain
----
-
-# Math Expressions
-
-You can write LaTeX math expressions inside a pair of dollar signs, e.g. &#36;\alpha+\beta$ renders $\alpha+\beta$. You can use the display style with double dollar signs:
-
+```{r compare-model-predictions, include=FALSE}
+# One row per test observation, with the same truth and all three predictions.
+comparison_all <- tibble(
+  is_hazardous = kate_test$is_hazardous,
+  benchmark = nasa_criteria_test_pred$.pred_TRUE,
+  inclusive = predict(full_model1, newdata=kate_test, type="response"),
+  independent = predict(independent_model, newdata=kate_test, type="response")
+)
+comparison_test <- comparison_all |> drop_na()
+stopifnot(n_distinct(comparison_test$is_hazardous)==2)
+model_labels <- c(benchmark="NASA benchmark", inclusive="Criteria-inclusive",
+                  independent="Criteria-excluded")
+model_colours <- c("NASA benchmark"="#367BB2", "Criteria-inclusive"="#16836E",
+                   "Criteria-excluded"="#B94735")
+model_auc <- comparison_test |>
+  pivot_longer(-is_hazardous, names_to="model", values_to="probability") |>
+  group_by(model) |>
+  roc_auc(truth=is_hazardous, probability, event_level="second") |>
+  ungroup()
+auc_for <- function(m) model_auc$.estimate[match(m,model_auc$model)]
+roc_models <- comparison_test |>
+  pivot_longer(-is_hazardous, names_to="model", values_to="probability") |>
+  group_by(model) |>
+  roc_curve(truth=is_hazardous, probability, event_level="second") |>
+  ungroup() |>
+  mutate(model=factor(model_labels[model],levels=unname(model_labels)))
+plot_roc <- function(models) {
+  roc_models |> filter(model %in% models) |>
+    ggplot(aes(1-specificity,sensitivity,colour=model,linetype=model)) +
+    geom_abline(slope=1,intercept=0,colour="grey65",linetype="dashed") +
+    geom_path(linewidth=1.15) +
+    coord_equal(xlim=c(0,1),ylim=c(0,1)) +
+    scale_colour_manual(values=model_colours) +
+    scale_linetype_manual(values=c("NASA benchmark"="solid",
+                                  "Criteria-inclusive"="longdash",
+                                  "Criteria-excluded"="dotdash")) +
+    labs(x="False positive rate",y="True positive rate",colour=NULL,linetype=NULL) +
+    slide_theme + theme(legend.position="bottom",legend.text=element_text(size=10),
+                        legend.box="vertical")
+}
 ```
-$$\bar{X}=\frac{1}{n}\sum_{i=1}^nX_i$$
+
+# Criteria-inclusive model
+
+.pull-left[
+Backward feature selection using all `r length(candidate_vars)` candidate predictors.
+
+- Five-fold cross-validation on training data.
+- Retained **`r length(full_selection$vars)` predictors**.
+- Cross-validation ROC-AUC: **`r sprintf("%.3f",full_selection$cv_auc)`**.
+
+## `r sprintf("%.3f",auc_for("inclusive"))` test ROC-AUC
+
+Does adding other variables improve on the NASA benchmark?
+]
+.pull-right[
+```{r inclusive-roc}
+plot_roc("Criteria-inclusive") + theme(legend.position="none")
 ```
+]
 
-$$\bar{X}=\frac{1}{n}\sum_{i=1}^nX_i$$
+.footnote[Provisional results; evaluation checks ongoing.]
 
-Limitations:
+???
 
-1. The source code of a LaTeX math expression must be in one line, unless it is inside a pair of double dollar signs, in which case the starting `$$` must appear in the very beginning of a line, followed immediately by a non-space character, and the ending `$$` must be at the end of a line, led by a non-space character;
-
-1. There should not be spaces after the opening `$` or before the closing `$`.
-
-1. Math does not work on the title slide (see [#61](https://github.com/yihui/xaringan/issues/61) for a workaround).
+Kate's full model starts with 20 candidate predictors. At each step a predictor is removed only if the mean five-fold CV ROC-AUC improves. Fitted-probability warnings may indicate separation or extreme predictions; we should verify convergence and coefficient stability. Final results remain provisional.
 
 ---
 
-# Feeling adventurous?
+# Criteria-excluded model
 
-- Want to find out more about `xaringan`? See https://slides.yihui.name/xaringan/#1.
+.pull-left[
+Exclude MOID, absolute magnitude and estimated diameter **before** backwards selection.
 
-- You are welcome to use the default styling of the slides. In fact, that's what I expect majority of you will do. You will differentiate yourself with the content of your presentation.
+- `r length(setdiff(candidate_vars,excluded_vars))` starting predictors.
+- **`r length(independent_selection$vars)` retained** after selection.
+- Cross-validation ROC-AUC: **`r sprintf("%.3f",independent_selection$cv_auc)`**.
 
-- But some of you might want to play around with slide styling. The 
-`xaringanthemer` provides some solutions for this that: https://pkg.garrickadenbuie.com/xaringanthemer.
+## `r sprintf("%.3f",auc_for("independent"))` test ROC-AUC
 
-- And if you want more bells and whistles, there is also `xaringanExtra`: https://pkg.garrickadenbuie.com/xaringanExtra.
+Can orbital and observational variables predict hazard without the defining criteria?
+]
+.pull-right[
+```{r excluded-roc}
+plot_roc("Criteria-excluded") + theme(legend.position="none")
+```
+]
+
+.footnote[Provisional results; the CV/test discrepancy needs verification.]
+
+???
+
+Selected predictors: `r paste(gsub("_"," ",independent_selection$vars),collapse=", ")`.
+
+The report describes an unexpectedly high test ROC-AUC compared with cross-validation; do not treat the result as definitive until this is resolved. Predicting the existing hazard label is not the same as predicting an impact.
+
+---
+
+# Conclusion: comparing the models
+
+.pull-left[
+**Held-out test ROC-AUC**
+
+- NASA benchmark: **`r sprintf("%.3f",auc_for("benchmark"))`**
+- Criteria-inclusive: **`r sprintf("%.3f",auc_for("inclusive"))`**
+- Criteria-excluded: **`r sprintf("%.3f",auc_for("independent"))`**
+
+All curves use the same `r format(nrow(comparison_test),big.mark=",")` test observations with available predictions from every model.
+
+**Interpretation remains provisional** until the criteria-excluded model's evaluation is verified.
+]
+.pull-right[
+```{r combined-model-roc, fig.width=6,fig.height=4.5}
+plot_roc(unname(model_labels)) +
+  guides(colour=guide_legend(nrow=2,byrow=TRUE),
+         linetype=guide_legend(nrow=2,byrow=TRUE))
+```
+]
+
+???
+
+Compare discrimination on exactly the same held-out observations. If some predictions were unavailable, `r nrow(comparison_all)-nrow(comparison_test)` observations were omitted from all three curves; the earlier standalone benchmark may therefore have a slightly different AUROC. Discuss how the selected variables relate to the EDA after Kate verifies her results. Brook's model should be added to the comparison when ready. This is not a completed final conclusion.
+
+<!-- Update this conclusion after Kate and Brook verify their final models. -->
+
+---
+
+# References
+
+[1] Jayawardana, S. *NASA Near-Earth Objects (NEO) Full Dataset*. Kaggle. [Dataset](https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset).
+
+[2] NASA/JPL Center for Near Earth Object Studies. [Glossary](https://cneos.jpl.nasa.gov/glossary/).
+
+[3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
+
+All plots and models are generated from our project data and analysis.
