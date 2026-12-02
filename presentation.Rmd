@@ -1,7 +1,7 @@
 ---
-title: "Presentation title"
-subtitle: "Presentation subtitle (if any)"
-author: "Team name <br> Names of team members"
+title: "Identifying the strongest indicators of potential hazard in near-Earth objects"
+subtitle: "Introduction to Data Science"
+author: "Mean Girls <br> Lucio, Brook, Kate, Jonah & Alfie"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
