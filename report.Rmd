@@ -13,6 +13,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```{r load-lib, include = FALSE}
 library(tidyverse)
 library(ggplot2)
+library(tidymodels)
 # Add any other libraries here
 
 ```
@@ -86,6 +87,11 @@ near_earth_object_for_earth <- neo_dur_df |>
          -miss_distance_kilometers1, -miss_distance_kilometers2, -miss_distance_kilometers3) |> 
   filter(orbiting_body0 == "Earth")
 
+## Training / Testing split:
+set.seed(1234)
+neo_split <- initial_split(near_earth_object_for_earth)
+neo_train <- training(neo_split)
+neo_test  <- testing(neo_split)
 
 ```
 
@@ -100,7 +106,7 @@ We chose to use the NASA, Near-Earth Object (NEO) Dataset [1].
 
 The dataset contains 25,869 observations and 44 variables. Each observation contains the physical characteristics of an asteroid and the orbital characteristics determined from many astronomical observations, as well as information on up to four recorded close approaches. As the basis of our investigation, we used the is_hazardous variable which is either true or false for if it satisfies NASA's classification of whether an asteroid is potentially hazardous or not.
 
-The key variables considered during our exploratory data analysis are defined in the table below, from NASA's own appendix for the dataset.
+The key variables considered during our exploratory data analysis are defined in the table below, from NASA's own glossary. [2]
 
 ```{r variable-table, echo=FALSE}
 variable_reference |>
@@ -123,22 +129,6 @@ For analysing the data relevant to close approaches with Earth, we only used the
 
 ## Findings
 
-The write-up of your project and findings go here. 
-
-Think of this as the text of your presentation with some extra detail to cover what there was not time to discuss in the presentation. This might include any assumptions you made when doing your analysis, any limitations of the work you have done or any ideas you have for future work. Feel free to split this section into subsections to make it easier to read. 
-
-The length should be roughly 1,500 words. 
-If you want to use a word count addin, you can install this by copying and pasting the following into RStudio:
-
-`devtools::install_github("benmarwick/wordcountaddin", type = "source", dependencies = TRUE)`
-
-You will then need to restart RStudio. Once you have done that, select the text you want to count the words of, go to Addins, and select the `Word count` addin.
-This addin counts words using two different algorithms, but the results should be similar and as long as you're in the ballpark of 1,500 words, you're good! 
-The addin will ignore code chunks and only count the words in prose. If you don't want to use the addin you can always copy and paste the text into Microsoft Word to do a Word Count!
-
-You can also load your data here and present any analysis results / plots.
-Make sure to hide your code with  `echo = FALSE` unless the point you are trying to make is about the code itself, in which case you should show your code.
-
 Brook/Alfie/Lucio/Jonah - write about EDA on what variables could be the most significant based on it - only write about your own work!!!! - ie eccentricity, orbit type, relative velocity, miss distance. visualisations and theory. make sure to reference theory.
 
 Jonah - benchmark, for how good a logistic regression model can be if just including the criteria for potentially hazardous 0.98 auroc.
@@ -149,11 +139,58 @@ Conclusion - which of the variables we were invesetigating in our EDA were inclu
 
 ### Exploratory Data Analysis
 
+#### Number of Hazaroud asteroids
+
+```{r proportion-hazardous-EDA ,echo=FALSE}
+bind_rows(
+  neo_dur_df |>
+    mutate(magnitude_group = "Unfiltered dataset"),
+
+  neo_dur_df |>
+    filter(absolute_magnitude_h <= 22) |>
+    mutate(magnitude_group = "Absolute magnitude ≤ 22")
+) |>
+  count(magnitude_group, is_hazardous) |>
+  group_by(magnitude_group) |>
+  mutate(percentage = 100 * n / sum(n)) |>
+  ungroup() |>
+  ggplot(aes(x = is_hazardous,
+             y = percentage,
+             fill = is_hazardous)) +
+  geom_col(alpha = 0.7,colour = "black") +
+  geom_text(
+    aes(label = paste0(round(percentage, 1), "%")),
+    vjust = -0.5
+  ) +
+  facet_wrap(~magnitude_group) +
+  scale_fill_manual(values = c(
+    "FALSE" = "steelblue",
+    "TRUE" = "red"
+  )) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Distribution of Hazard Classification",
+    subtitle = "Effect of filtering by absolute magnitude",
+    x = "Potentially Hazardous",
+    y = "Percentage of Asteroids"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+The percentage of potentially hazardous asteroids for the whole data set is only 9.7 %. However, when filtering for asteroids that satisfy NASA's absolute magnitude criterion of 22 or less, the percentage of potentially hazardous asteroids jumps up to 24.4 percent. This highlights the class imbalance within our dataset, as a model could achieve an accuracy of 90.3% on the unfiltered dataset simply by classifying every asteroid as non-hazardous.
+
 #### Orbital Eccentricity
+
+An Asteroid's eccentricity is a measure of how far its orbit deviates from a perfect circle. A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
+
+Before further analysis, we filtered for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
 
 ```{r eccentricity-eda, echo=FALSE}
 
-orbit_eccentricity <- near_earth_object_for_earth |>
+orbit_eccentricity <- neo_dur_df |>
   filter(absolute_magnitude_h <= 22)
 
 ggplot(orbit_eccentricity,
@@ -163,30 +200,677 @@ ggplot(orbit_eccentricity,
   geom_boxplot(alpha = 0.7) +
   labs(
     title = "Orbital Eccentricity by Hazard Classification",
-    subtitle = "Asteroids with maximum estimated diameter > 140 m",
+    subtitle = "Asteroids with an absolute magnitude ≤ 22",
     x = "Potentially Hazardous",
     y = "Orbital Eccentricity"
   ) +
   theme_minimal() +
+  theme(legend.position = "none") +
+  scale_fill_manual(values = c(
+    "FALSE" = "steelblue",
+    "TRUE" = "red"
+  ))
+
+```
+
+The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 if not potentially hazardous; however, due to the large overlap in interquartile ranges suggest that eccentricity alone is insufficient to predict hazard classification. 
+
+#### Orbital Class 
+
+Near-Earth asteroids fall into one of four orbital classes depending on their orbital solution.
+
+| orbit_class_type | Orbit Class | Definition |
+| :--- | :--- | :--- |
+| `APO` | Apollo | Earth-crossing asteroids with a semi-major axis larger than Earth's. |
+| `ATE` | Aten | Earth-crossing asteroids with a semi-major axis smaller than Earth's. |
+| `AMO` | Amor | Asteroids that approach Earth's orbit from outside but do not cross it. |
+| `IEO` | Atira | Asteroids whose orbits lie entirely inside Earth's orbit. |
+
+Source : [2]
+
+We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous asteroids, as their orbital paths cross Earth's orbit.
+
+As asteroids with an absolute magnitude greater than 22 do not satisfy NASA's hazard criteria regardless of their orbital class, we again initially filtered them out. 
+
+```{r orbital-class-eda, echo=FALSE}
+orbit_summary <- neo_dur_df %>%
+  filter(absolute_magnitude_h <= 22) %>%
+  group_by(orbit_class_type) %>%
+  summarise (
+    total = n(),
+    hazardous = sum(is_hazardous == "TRUE", na.rm = TRUE),
+    percentage = 100*hazardous / total
+  ) 
+
+ggplot(orbit_summary,
+       aes(x=orbit_class_type, y=percentage, fill = orbit_class_type))+
+  geom_col(alpha =0.7, colour = "black")+
+  geom_text(aes(label = paste0(round(percentage, 1), "%")), vjust = -0.5)+
+  scale_fill_manual(values =c(
+    "AMO" = "green",
+    "APO" = "cyan4",
+    "ATE" = "orange",
+    "IEO" = "purple"
+  ))+
+  theme_minimal() +
+  geom_hline(yintercept = 24.4,
+           linetype = "dashed",
+           colour = "black") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(x= "Orbit Class Type", y = "Percentage Potentially Hazardous", 
+       title = "Percentage of Potentially Hazardous Asteroids by Orbit Class",
+       subtitle = "Asteroids with an absolute magnitude of 22 or less", 
+       caption = "Dashed line represents the overall hazard proportion (24.4%).")  +
   theme(legend.position = "none")
+```
+
+As predicted, Apollo and Aten asteroids have the highest proportions of potentially hazardous asteroids, both exceeding the overall proportion of 22.5% after filtering for an absolute magnitude of 22 or less. Amor asteroids have the lowest proportion. These results support our initial hypothesis and suggest that orbital class could be a useful predictor of potential hazard classification.
+
+```{r number-per-class-EDA, echo=FALSE}
+neo_dur_df |>
+  group_by(orbit_class_type) |> 
+  filter(absolute_magnitude_h <= 22) |> 
+  summarise( n = n()) |> 
+  knitr::kable(col.names = c("Orbit Class Type", "Number of Observed Asteroids with Orbit Type"))
+
+```
+
+However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
+
+#### semi-major axis and inclination BROOK
+
+#### Relative velocity and miss distance
+
+Miss distance and relative velocity describe individual close-approach events rather than overall orbital characteristics. We will focus specifically on close approaches with Earth, as this is the planet for which we are investigating potential hazard. We hypothesised that potentially hazardous asteroids would exhibit a different distribution of relative velocities due to differences in orbital geometry.
+
+```{r relative-velocity-density-eda, echo=FALSE}
+near_earth_object_for_earth %>%
+  filter(absolute_magnitude_h <= 22) %>%
+  ggplot(
+    mapping = aes(
+      x = relative_velocity0,
+      colour = is_hazardous)
+  ) +
+  geom_density() +
+  labs(
+    title = "Relative Velocity by Hazard Classification",
+    subtitle = "Earth close approaches and absolute magnitude ≤ 22",
+    x = "Relative Velocity (km/s)",
+    y = "Density",
+    colour = "Potentially Hazardous"
+  ) +
+  scale_colour_manual(values = c(
+    "TRUE" = "red",
+    "FALSE" = "steelblue"
+  )) +
+  theme_minimal()
+```
+
+```{r relative-velocity-summary-eda, echo=FALSE}
+near_earth_object_for_earth |>
+  filter(absolute_magnitude_h <= 22) |>
+  group_by(is_hazardous) |>
+  summarise(
+    median_velocity = median(relative_velocity0, na.rm = TRUE),
+    lower_quartile = quantile(relative_velocity0, 0.25, na.rm = TRUE),
+    upper_quartile = quantile(relative_velocity0, 0.75, na.rm = TRUE)
+  ) |> 
+ knitr::kable(
+    digits = 2,
+    col.names = c(
+      "Potentially Hazardous",
+      "Median (km/s)",
+      "Lower Quartile (km/s)",
+      "Upper Quartile (km/s)"
+    ),
+    caption = "Summary statistics for relative velocity by hazard classification"
+  )
+```
+Potentially hazardous asteroids have a higher median relative velocity of 17.21 km/s compared to 14.17 km/s for non-hazardous asteroids. Although both distributions are positively skewed, the distribution for potentially hazardous asteroids is shifted to the right. However, as with eccentricity, the large overlap between the interquartile ranges suggests that relative velocity alone is insufficient to reliably predict hazard classification.
+
+
+```{r miss-distance-eda, echo=FALSE}
+near_earth_object_for_earth %>%
+  filter(absolute_magnitude_h <= 22) %>%
+  ggplot(
+    mapping = aes(
+      x = miss_distance_kilometers0,
+      colour = is_hazardous)
+  ) +
+  geom_density() +
+  labs(
+    title = "Miss Distance by Hazard Classification",
+    subtitle = "Earth close approaches and absolute magnitude ≤ 22",
+    x = "Miss Distance (km)",
+    y = "Density",
+    colour = "Potentially Hazardous", 
+    caption = "Dashed line represents NASA's 0.05 AU MOID threshold for baseline"
+  ) +
+   scale_colour_manual(values = c(
+  "TRUE" = "red",
+  "FALSE" = "steelblue"
+  )) +
+  geom_vline(xintercept = 7479893.54 , color="black", linetype="dashed") +
+  theme_minimal()
+```
+
+In line with NASA's hazard criteria, very few non-hazardous asteroids have a miss distance of less than 0.05 AU (the dashed line) when filtering for asteroids with an absolute magnitude of 22 or less. However, many potentially hazardous asteroids have miss distances greater than 0.05 AU. This highlights the difference between MOID and miss distance, as an asteroid's orbital path can pass close to Earth's without the asteroid itself passing within 0.05 AU during a particular close approach.
+
+#### How NASA determines hazard status
+Of particular interest during our analysis was determining whether NASA’s own criteria for assessing the danger posed by a near-Earth-object agreed with the hazard status of NEOs in our data. According to NASA’s Center for Near Earth Object Studies (CNEOS), an asteroid is classified as potentially hazardous if it satisfies both of the following conditions [3 https://cneos.jpl.nasa.gov/about/neo_groups.html]:
+Its minimum orbit intersection (MOID) with Earth is less than 0.05 au.
+Its absolute magnitude is less than 22.0, corresponding to an estimated diameter of about 140 metres or greater.
+The following scatter plot illustrates the relationship between these two variables in our dataset, with observations coloured according to their hazard classification. The two dashed lines represent the respective thresholds used by NASA.  
+
+```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
+minimum_orbit_intersection_threshold <- 0.05
+absolute_magnitude_threshold <- 22
+ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous)) +
+  geom_point(alpha = 0.2, size = 0.3) +
+  facet_wrap(~is_hazardous) +
+  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
+  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
+  labs(
+    x = "minimum orbit intersection (au)",
+    y = "absolute magnitude (H)",
+    title = "Visualising Nasa's hazard classification system",
+    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22)",
+    color = "is hazardous"
+  ) + 
+  scale_colour_manual(
+    values = c(
+      "FALSE" = "steelblue",
+      "TRUE" = "firebrick"
+    )
+  ) +
+  theme_bw()
+```
+
+
+It is evident that almost all potentially hazardous asteroids (PHAs) in our dataset fall within the bottom-left quadrant defined by these thresholds, where both MOID and absolute magnitude are below their respective limits. Conversely, the vast majority of non-hazardous NEOs lie outside this region. 
+
+```{r zoomed-in-classification-plot, echo=FALSE}
+ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
+  geom_point(aes(
+    alpha = ifelse(
+      (minimum_orbit_intersection < 0.05 &
+         absolute_magnitude_h < 22 &
+         is_hazardous == FALSE) |
+      ((minimum_orbit_intersection > 0.05 |
+          absolute_magnitude_h > 22) &
+         is_hazardous == TRUE),
+      1, 0.8
+    )),
+    show.legend = FALSE
+  ) +
+  geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
+  geom_hline(yintercept = absolute_magnitude_threshold, linetype = "dashed") +
+  labs(
+    x = "minimum orbit intersection (au)",
+    y = "absolute magnitude (H)",
+    title = "Outliers in NASAs hazard classification system",
+    subtitle = "The dashed lines represent Nasa's official thresholds (0.05, 22), outliers have higher opacity",
+    color = "is hazardous"
+  ) + 
+  coord_cartesian(ylim = c(21,23), xlim = c(0,0.1)) +
+  scale_colour_manual(
+    values = c(
+      "FALSE" = "steelblue",
+      "TRUE" = "firebrick"
+    )
+  ) +
+  theme_bw()
+```
+
+Interestingly, the relationship between NASA's classification criteria and the hazard labels in our dataset is *almost*, but not *entirely* consistent. Zooming into the region surrounding NASA's classification thresholds in the plot above reveals that there are a very small number of outliers: some NEOs satisfying both thresholds are classified as non-hazardous, while others that fail to satisfy both conditions are labelled as potentially hazardous. There are several potential explanations for this which warrant further investigation (e.g. uncertainties associated with absolute magnitude, changes in the classification system over time or other variables like velocity or impact probability affecting the overall classification).
+However, the zoomed-in plot also demonstrates that, despite these relatively few discrepancies, hazardous and non-hazardous asteroids are almost perfectly separated by the two lines representing NASA's classification thresholds. This suggests that MOID and absolute magnitude are highly informative predictors of hazard status, potentially encoding much of the information underlying the hazard classifications in our dataset.  
+
+### Predictive Modelling
+Our research goal was to determine the physical and orbital characteristics that are most associated with the hazard classification of a NEO. In order to answer this question we chose to create multiple models to compare, including a backward elimination model. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
+
+
+#### NASA criteria model
+```{r nasa_criteria_model, echo=FALSE, message=FALSE}
+nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h, data = neo_train)
+
+nasa_criteria_mod <- logistic_reg() %>%
+  set_engine("glm")
+
+nasa_criteria_wflow <- workflow() %>%
+  add_model(nasa_criteria_mod) %>%
+  add_recipe(nasa_criteria_rec)
+
+nasa_criteria_fit <- nasa_criteria_wflow %>%
+  fit(data = neo_train)
+
+nasa_criteria_train_pred <- predict(nasa_criteria_fit, neo_train, type = "prob") %>%
+  bind_cols(neo_train)
+
+nasa_criteria_test_pred <- predict(nasa_criteria_fit, neo_test, type = "prob") %>%
+  bind_cols(neo_test)
+
+nasa_criteria_train_auc <- nasa_criteria_train_pred %>%
+  roc_auc(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>% 
+  select(.estimate) %>% 
+  pull()
+
+nasa_criteria_test_auc <- nasa_criteria_test_pred %>%
+  roc_auc(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>% 
+  select(.estimate) %>% 
+  pull()
+```
+
+Our first predictive model was a multiple logistic regression model that attempted to predict hazard classification from absolute magnitude and MOID. During our exploratory data analysis we discovered a very high dependency of hazard classification on these two characteristics. Our aim for this model was therefore to find out how accurately a logistic regression model could reproduce NASA's potentially hazardous asteroid classifications and treat the result as a baseline to compare the predictive power of other variables to. 
+
+
+
+The model achieved an ROC-AUC of `r round(nasa_criteria_train_auc, 3)` and `r round(nasa_criteria_test_auc, 3)` on training and testing data respectively, confirming our hypothesis that these two variables almost directly encoded hazard classification. The ROC curve for this model on testing data is shown below.  
+
+```{r nasa_criteria_model_roccurve, echo=FALSE}
+tidy(nasa_criteria_fit)
+nasa_criteria_test_pred %>%
+  roc_curve(
+    truth = is_hazardous,
+    .pred_TRUE,
+    event_level = "second"
+  ) %>%
+  autoplot()
+```
+
+#### Brook orbit shape model
+
+#### Kate Models
+```{r}
+body_data <- neo_dur_df %>%
+  mutate(
+    changed_body = pmap_lgl(
+      select(
+        .,
+        orbiting_body0,
+        orbiting_body1,
+        orbiting_body2,
+        orbiting_body3
+      ),
+      function(...) {
+        bodies <- c(...)
+        bodies <- bodies[!is.na(bodies) & bodies != ""]
+        n_distinct(bodies) > 1
+      }
+    )
+  ) %>%
+  filter(orbiting_body0 == "Earth") %>%
+  select(id, changed_body)
+
+```
+
+```{r}
+set.seed(6767)
+neo_split <- initial_split(near_earth_object_for_earth)
+neofe_train <- training(neo_split)
+neofe_test <- testing(neo_split)
+
+neofe_train <- neofe_train %>%
+  left_join(body_data, by = "id")
+
+neofe_test <- neofe_test %>%
+  left_join(body_data, by = "id")
+neofe_test <- neofe_test %>%
+  mutate(
+    diameter = (
+      estimated_diameter_kilometers_min +
+      estimated_diameter_kilometers_max
+    ) / 2,
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    )
+  )
+```
+
+```{r}
+#Dataset preparation
+
+#The initial modelling dataset was expanded by adding further orbital and observational characteristics from the original dataset. These variables were selected to investigate a broader range of potential predictors of asteroid hazard classification, including orbital properties and the quality and extent of observational data.
+
+asteroids_model <- neofe_train %>%
+  mutate(
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    ),
+    diameter = (
+      estimated_diameter_kilometers_min +
+      estimated_diameter_kilometers_max
+    ) / 2
+  ) %>%
+  select(
+    id,
+    is_hazardous,
+    eccentricity,
+    inclination,
+    semi_major_axis,
+    miss_distance_kilometers0,
+    relative_velocity0,
+    jupiter_tisserand_invariant,
+    changed_body,
+    orbital_period,
+    perihelion_distance,
+    aphelion_distance,
+    mean_motion,
+    ascending_node_longitude,
+    perihelion_argument,
+    mean_anomaly,
+    orbit_uncertainty,
+    data_arc_in_days,
+    observations_used,
+    absolute_magnitude_h,
+    minimum_orbit_intersection,
+    diameter
+  )
+```
+
+*This is the model that have everything:*
+```{r}
+
+library(tidyverse)
+library(tidymodels)
+
+vars <- setdiff(
+  names(asteroids_model),
+  c("id", "is_hazardous")
+)
+
+set.seed(123)
+
+folds <- vfold_cv(
+  asteroids_model,
+  v = 5,
+  strata = is_hazardous
+)
+
+cv_auc <- function(dropped1) {
+
+  predictors <- setdiff(vars, dropped1)
+
+  asteroid_workflow <- workflow() %>%
+    add_model(
+      logistic_reg() %>%
+        set_engine("glm")
+    ) %>%
+    add_formula(
+      reformulate(predictors, response = "is_hazardous")
+    )
+
+  results <- fit_resamples(
+    asteroid_workflow,
+    resamples = folds,
+    metrics = metric_set(roc_auc)
+  )
+
+  collect_metrics(results) %>%
+    filter(.metric == "roc_auc") %>%
+    pull(mean)
+}
+
+dropped1 <- character(0)
+
+best1 <- cv_auc(dropped1)
+
+history1 <- tibble()
+
+repeat {
+
+  remaining <- setdiff(vars, dropped1)
+
+  if (length(remaining) <= 1) break
+
+  scores <- map_dbl(
+    remaining,
+    ~ cv_auc(c(dropped1, .x))
+  )
+
+  history1 <- bind_rows(
+    history1,
+    tibble(
+      round = length(dropped1) + 1,
+      drop = remaining,
+      cv_auc = scores
+    )
+  )
+
+  if (max(scores) <= best1) break
+
+  dropped1 <- c(
+    dropped1,
+    remaining[which.max(scores)]
+  )
+
+  best1 <- max(scores)
+}
+
+dropped1
+
+selected_vars1 <- setdiff(vars, dropped1)
+
+selected_vars1
+
 
 
 ```
 
-An Asteroid's eccentricity is a measure of how far its orbit deviates from a perfect circle. A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
+*This is the model that have everything but "diameter", "minimum_orbit_intersection","absolute_magnitude_h". We call it interdependent model:*
+```{r}
+library(tidyverse)
+library(tidymodels)
+vars <- setdiff(
+  names(asteroids_model),
+  c("id", "is_hazardous", "diameter", "minimum_orbit_intersection","absolute_magnitude_h"  )
+)
+set.seed(123)
 
-Before further analysis, we filtered for Asteroids for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
+folds <- vfold_cv(
+  asteroids_model,
+  v = 5,
+  strata = is_hazardous
+)
 
-The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 if not potentially hazardous; however, due to the large overlap in interquartile ranges suggest that eccentricity alone is insufficient to predict hazard classification. 
+cv_auc <- function(dropped) {
+
+  predictors <- setdiff(vars, dropped)
+
+  asteroid_workflow <- workflow() %>%
+    add_model(
+      logistic_reg() %>%
+        set_engine("glm")
+    ) %>%
+    add_formula(
+      reformulate(predictors, response = "is_hazardous")
+    )
+
+  results <- fit_resamples(
+    asteroid_workflow,
+    resamples = folds,
+    metrics = metric_set(roc_auc)
+  )
+
+  collect_metrics(results) %>%
+    filter(.metric == "roc_auc") %>%
+    pull(mean)
+}
+dropped <- character(0)
+
+best <- cv_auc(dropped)
+
+history <- tibble()
+
+repeat {
+
+  remaining <- setdiff(vars, dropped)
+
+  if (length(remaining) == 1) break
+
+  scores <- map_dbl(
+    remaining,
+    ~ cv_auc(c(dropped, .x))
+  )
+
+  history <- bind_rows(
+    history,
+    tibble(
+      round = length(dropped) + 1,
+      drop = remaining,
+      cv_auc = scores
+    )
+  )
+
+  if (max(scores) <= best) break
+
+  dropped <- c(
+    dropped,
+    remaining[which.max(scores)]
+  )
+
+  best <- max(scores)
+}
+best
+selected_vars <- setdiff(vars, dropped)
+selected_vars
+```
 
 
+```{r}
+
+# 1. Create both models
+
+full_model1 <- glm(
+  reformulate(selected_vars1, response = "is_hazardous"),
+  data = asteroids_model,
+  family = binomial
+)
+
+independent_model <- glm(
+  reformulate(selected_vars, response = "is_hazardous"),
+  data = asteroids_model,
+  family = binomial
+)
 
 
+# 2. Prepare test data
+
+neofe_test <- neofe_test %>%
+  mutate(
+    diameter = (
+      estimated_diameter_kilometers_min +
+      estimated_diameter_kilometers_max
+    ) / 2,
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    )
+  )
 
 
+# 3. Generate predictions
 
-### Model Development and Preliminary Results (Kate first draft)
+pred_full <- predict(
+  full_model1,
+  newdata = neofe_test,
+  type = "response"
+)
 
+pred_independent <- predict(
+  independent_model,
+  newdata = neofe_test,
+  type = "response"
+)
+
+
+# 4. Add predictions to test data
+
+neofe_test <- neofe_test %>%
+  mutate(
+    pred_full = pred_full,
+    pred_independent = pred_independent
+  )
+
+
+# 5. Calculate ROC curves
+
+roc_full <- roc_curve(
+  neofe_test,
+  truth = is_hazardous,
+  pred_full,
+  event_level = "second"
+)
+
+roc_independent <- roc_curve(
+  neofe_test,
+  truth = is_hazardous,
+  pred_independent,
+  event_level = "second"
+)
+
+
+# 6. Plot both ROC curves together
+
+roc_comparison <- bind_rows(
+  roc_full %>% mutate(model = "Full model"),
+  roc_independent %>% mutate(model = "Independent model")
+)
+
+ggplot(
+  roc_comparison,
+  aes(
+    x = 1 - specificity,
+    y = sensitivity,
+    colour = model
+  )
+) +
+  geom_path(linewidth = 1) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "ROC Curve Comparison",
+    x = "False Positive Rate",
+    y = "True Positive Rate",
+    colour = "Model"
+  ) +
+  theme_minimal()
+
+
+# 7. Calculate AUC for both models
+
+auc_full <- roc_auc(
+  neofe_test,
+  truth = is_hazardous,
+  pred_full,
+  event_level = "second"
+)
+
+auc_independent <- roc_auc(
+  neofe_test,
+  truth = is_hazardous,
+  pred_independent,
+  event_level = "second"
+)
+
+bind_rows(
+  auc_full %>% mutate(model = "Full model"),
+  auc_independent %>% mutate(model = "Independent model")
+)
+
+```
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
 
 Both models were developed using backward feature selection, starting with an initial set of 20 candidate predictors. For the Independent Model, three parameters associated with NASA's existing hazard assessment approach were excluded before feature selection, leaving 17 candidate predictors. The selection procedure then iteratively removed predictors when doing so improved the mean ROC-AUC obtained through five-fold cross-validation.
@@ -202,8 +886,13 @@ However, the test results were unexpectedly high. Both models achieved a ROC-AUC
 Our preliminary analysis also showed that NASA's two main hazard assessment criteria, minimum orbit intersection distance and absolute magnitude, almost perfectly reproduce the hazard classification in our dataset, with only 10 disagreements among 4,981 test observations. This suggests that the target variable is strongly associated with these criteria and may also be predictable from other, correlated orbital characteristics.
 
 In the next stage, we will investigate the unexpectedly high test ROC-AUC, check for missing data and differences between the training and test datasets, and verify that the evaluation procedure is consistent. We will then reassess the models' performance and determine how reliably the Independent Model can predict asteroid hazard status without directly using NASA's criteria.
+
+##Most Important Predictors
+
+Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter's Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable.
 ## References
 
-[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved [Insert Retrieval Date, e.g., 18 October 2026], from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
-
+[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved 18 October 2026, from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
+ 
+[2] https://cneos.jpl.nasa.gov/glossary/. Retrieved 30 October 2026
 

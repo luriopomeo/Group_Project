@@ -1,6 +1,7 @@
 ---
-title: "Investigating NEOs"
-author: "Mean Girls <br> Kate, Lucio, Jonah, Brook, and Alfie"
+title: "Presentation title"
+subtitle: "Presentation subtitle (if any)"
+author: "Team name <br> Names of team members"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
@@ -19,7 +20,7 @@ output:
 # Copy and paste the following code into your console to download and install
 # the `xaringan` package that contains all of the code which allows you 
 # to create presentation slides in Rmarkdown
-install.packages('xaringanthemer')
+install.packages('xaringan')
 ```
 
 
@@ -39,51 +40,34 @@ knitr::opts_chunk$set(fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618,
 
 ```{r load-data, include=FALSE}
 # Load your data here
-read.csv("data/neo_dur_df.csv")
+
 ```
 
 ```{r include=FALSE}
 
 #Background image
 style_xaringan(
-  title_slide_background_image = "img/asteroids-7570308_1280.jpg"
+  title_slide_background_image = "img/confetti.jpg"
 )
 ```
 
 class: center, middle
 
-## The goal of this project was to determine which physical and orbital characteristics were the strongest indicators of whether a Near-Earth Object (NEO) is classed as potentially hazardous or not using data from a NASA database named neo_dur_df. 
+## A statement of the overall goal / research question
+
 ---
 
 class: inverse, center, middle
 
-# EDA
+# Section title
 
 ---
 
-# Explanatory Variables
+# Hello World
 
-We used 9 key variables, of which there were 8 predictor variables and one target variable:
+- Click the `Knit` button to compile your presentation
 
-- is_potentially_hazardous_asteroid - the target variable - a logical variable which gives TRUE or FALSE for each asteroid
-
-- minimum_orbit_intersection - describes the minimum distance between the two orbital paths of Earth and the asteroid in astronomical units (AU)
-
-- absolute_magnitude_h - inversely proportional to the estimated diameter of an asteroid
-
-- estimated_diameter_kilometers_min and estimated_diameter_kilometers_max
-
-- eccentricity - a measurement of how much the orbit differs from a perfect circle
-
-- orbit_class_type - includes 4 different categories of orbits
-
-- relative_velocity_0 - the relative velocity of the asteroid at the time of the first observation
-
-- miss_distance_kilometers_0, which is the minimum distance of the asteroid and earth within the first observation
-
----
-
-# Finding Correlation
+- Make sure to commit and push all resulting files to your GitHub repo
 
 ---
 
