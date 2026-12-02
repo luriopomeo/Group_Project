@@ -1384,7 +1384,7 @@ asteroids_model <- neofe_train %>%
   )
 ```
 
-*This is the model that have everything:*
+*This is the model that have everything:*.
 ```{r}
 
 library(tidyverse)
@@ -1437,7 +1437,7 @@ repeat {
 
   remaining <- setdiff(vars, dropped1)
 
-  if (length(remaining) <= 1) break
+  if (length(remaining) < 1) break
 
   scores <- map_dbl(
     remaining,
@@ -1473,7 +1473,7 @@ selected_vars1
 
 ```
 
-*This is the model that have everything but "diameter", "minimum_orbit_intersection","absolute_magnitude_h":*
+*This is the model that have everything but "diameter", "minimum_orbit_intersection","absolute_magnitude_h". We call it interdependent model:*
 ```{r}
 library(tidyverse)
 library(tidymodels)
@@ -1538,7 +1538,7 @@ repeat {
     )
   )
 
-  if (max(scores) <= best) break
+  if (max(scores) < best) break
 
   dropped <- c(
     dropped,

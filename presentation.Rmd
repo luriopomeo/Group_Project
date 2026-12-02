@@ -1,7 +1,7 @@
 ---
-title: "Identifying the strongest indicators of potential hazard in near-Earth objects"
+title: "Identifying the strongest indicators of potential hazard in Near-Earth Objects"
 subtitle: "Introduction to Data Science"
-author: "Mean Girls <br> Lucio, Brook, Kate, Jonah & Alfie"
+author: "Mean Girls <br> Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
