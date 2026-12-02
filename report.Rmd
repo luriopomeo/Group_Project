@@ -486,7 +486,7 @@ nasa_criteria_test_pred %>%
 
 #### Brook orbit shape model
 Orbital Geometry Logistic Regression Model
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #set up training and testing data 
 set.seed(6767)
 neo_testtraining <- initial_split(
@@ -504,7 +504,7 @@ prop.table(table(neo_train$is_hazardous))
 prop.table(table(neo_test$is_hazardous))
 ```
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #Correlation between numerical orbit indicators
 
 neo_train %>%
@@ -516,7 +516,7 @@ neo_train %>%
 ```
 Eccentricity and semi-major axis show a relatively strong positively strong correlation, r = 0.663, this makes it difficult to understand their individual effects on classification of being a hazardous asteroid. Inclination shows negligible linear correlation with both eccentricity and the semi major axis (r=0.044, r=0.002). I will retain all three predictors as they describe distinct physical characteristics of the asteroids orbits.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #Visualise eccentricity and semi-major axis
 
 ggplot(
@@ -538,7 +538,7 @@ ggplot(
 ```
 The scatterplot supports the positive correlation between semi-major axis and eccentricity, although the relationship appears non-linear. There is substantial overlap between potentially hazardous and non-hazardous asteroids, suggesting that neither variable alone provides a clear distinction between the two classifications. This makes me want to construct a multiple logistic regression model incorporating additional orbital characteristics.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Eccentricity distribution by hazard classification
 
 ggplot(
@@ -563,7 +563,7 @@ ggplot(
 Potentially hazardous asteroids tend to have higher eccentricity with a median of approximately 0.55 compared to the non hazardous with 0.40. This suggests a positive association between eccentricity and hazard classification. However the overlapping interquartile ranges suggests that eccentricity alone is unlikely to allow us to reliably determine classification, suggesting we should include eccentricity alongside other orbital predictors in a multiple logistic regression model.  
 
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Eccentricity
 
 ggplot(neo_train, aes(
@@ -625,7 +625,7 @@ ggplot(neo_train, aes(
 ```
 Potentially hazardous asteroids generally exhibit higher eccentricity and larger semi-major axes, with median values of approximately 0.55 and 1.77 AU, compared to 0.40 and 1.47 AU for non-hazardous asteroids. Inclination demonstrates a considerably smaller difference between the two classifications, suggesting it may be a weaker individual predictor. However, all three variables exhibit overlapping distributions, suggesting that no single characteristic clearly distinguishes between the classifications. This motivates the construction of a multiple logistic regression model combining these characteristics with orbital class.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #Multiple logistics regression model, Orbital characteristics 
 
 orbitalRM <- glm(
@@ -642,7 +642,7 @@ summary(orbitalRM)
 
 A multiple logistic regression model was fitted using orbital class, eccentricity, inclination and semi-major axis as explanatory variables. All coefficients were statistically significant at the 5% significance level. Eccentricity, inclination and semi-major axis showed positive associations with the odds of being hazardous when accounting for the other predictors. Apollo, Aten and Atira asteroids also exhibited higher estimated odds of hazard classification relative to Amor asteroids. The reduction in deviance from 13,227 to 11,522 indicates an improvement in model fit compared with the intercept-only model. However, predictive performance must be checked using the testing dataset.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Predict hazard probabilities using testing data
 
 orbital_predictions <- neo_test %>%
@@ -661,7 +661,7 @@ orbital_predictions %>%
   head(10)
 ```
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #response variable to factor
 
 orbital_predictions <- orbital_predictions %>%
@@ -699,7 +699,7 @@ orbital_auc
 
 The orbital geometry model achieved an AUC of 0.772 on the testing dataset, providing acceptable discriminatory ability. The ROC curve lies above the diagonal reference line, indicating that the model performs better than random guessing. This suggests that orbital geometry provides useful predictive information even when the defining criteria for hazard classification are excluded. However, the model remains imperfect, with a trade-off between correctly identifying potentially hazardous asteroids and incorrectly classifying non-hazardous asteroids as hazardous.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Classify asteroids using a threshold of 0.5
 
 orbital_predictions <- orbital_predictions %>%
@@ -720,7 +720,7 @@ orbital_predictions %>%
 ```
 At a classification threshold of 0.5, the orbital geometry model achieved an overall accuracy of 90.63%. However, only 3 of the 481 potentially hazardous asteroids were correctly detected, resulting in a sensitivity of 0.62%. The high accuracy is misleading due to the imbalance between hazardous and non-hazardous observations. Given the importance of correctly identifying potentially hazardous asteroids, alternative classification thresholds should be investigated to improve sensitivity.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #threshold of 0.1
 orbital_predictions <- orbital_predictions %>%
   mutate(
@@ -738,7 +738,7 @@ orbital_predictions %>%
 ```
 Reducing the threshold from 0.5 to 0.1 increased sensitivity from 0.62% to 75.26%, reducing the number of false negatives from 478 to 119. However, overall accuracy decreased from 90.63% to 68.98%, and the number of false positives increased from 7 to 1,486. This clearly shows the trade-off between sensitivity and specificity. In the context of asteroid monitoring, a lower threshold may be preferable because failing to classify a potentially hazardous asteroid could be more dangerous than incorrectly identifying a non-hazardous asteroid.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 #threshold of 0.15
 
 orbital_predictions <- orbital_predictions %>%
@@ -757,7 +757,7 @@ orbital_predictions %>%
 ```
 Three classification thresholds (0.50, 0.15 and 0.10) were investigated to assess the value between sensitivity and specificity. Reducing the threshold from 0.50 to 0.10 increased sensitivity from 0.62% to 75.26%, while accuracy decreased from 99.85% to 68.34%. An intermediate threshold of 0.15 achieved a sensitivity of 54.68% and specificity of 80.91%. Given the potential consequences of failing to identify hazardous asteroids, a lower classification threshold is preferable, despite the increased number of false positives. These results also demonstrate why overall accuracy alone is an unsuitable measure of model performance for this imbalanced dataset.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 threshold_summary <- orbital_predictions %>%
   select(
     is_hazardous,
@@ -818,7 +818,7 @@ threshold_summary %>%
 ```
 The graph demonstrates that increasing the threshold improves overall accuracy and specificity but substantially reduces sensitivity. A threshold of 0.1 provides a more balanced classification performance, achieving a sensitivity of 75.26% and specificity of 68.34%. Although a threshold of 0.5 achieves the highest accuracy of the three thresholds investigated, it fails to identify almost all potentially hazardous asteroids. This highlights the limitations of using accuracy alone when evaluating models fitted to imbalanced datasets.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Correlation analysis for expanded orbital model
 
 neo_train %>%
@@ -839,7 +839,7 @@ neo_train %>%
 ```
 The correlation matrix reveals strong relationships between some orbital characteristics. Semi-major axis seems to show particularly strong correlations with orbital period (r = 0.995), aphelion distance (r = 0.980) and the Jupiter Tisserand invariant (r = −0.926). Including all these variables could make it difficult to clearly visulise their individual contributions to hazard classification. Therefore, highly correlated and redundent predictors will be excluded from the initial expanded model. Perihelion distance is selected for further investigation due to its physical relevance to the asteroid's proximity to the Sun.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # Create validation data for model refinement
 
 set.seed(6767)
@@ -958,7 +958,7 @@ orbital_auc_comparison
 Despite reducing the AIC from 9,225.1 to 9,199.1, the addition of perihelion distance did not improve discriminatory ability on the dataset. The AUC actually decreased slightly from 0.782 to 0.779, with the ROC curves looking identitical. This may be explained by the mathematical relationship between perihelion distance, eccentricity and semi-major axis, limiting the additional predictive information provided. These findings show me that increasing model complexity and improving model fit do not necessarily improve predictive performance.
 
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # V3, removing semi-major axis
 
 orbital_v3 <- glm(
@@ -975,7 +975,7 @@ summary(orbital_v3)
 ```
 Removing semi-major axis resulted in only a tiny increase in AIC from 9,199.1 to 9,199.5, whilst reducing the number of variables from five to four. All remaining predictor coefficients were statistically significant at the 5% significance level. This suggests that semi-major axis provides limited additional value when perihelion distance and eccentricity are included. However, validation performance must be assessed before selecting the final model.
 
-```{r}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 # validation predictions
 
 orbital_comparison <- orbital_comparison %>%
@@ -1040,7 +1040,7 @@ All three orbital geometry models demonstrated similar discriminatory ability, w
 
 
 #### Kate Models
-```{r,echo=FALSE}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 body_data <- neo_dur_df %>%
   mutate(
     changed_body = pmap_lgl(
@@ -1063,7 +1063,8 @@ body_data <- neo_dur_df %>%
 
 ```
 
-```{r, echo=FALSE}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
+
 neofe_train <- neofe_train %>%
   left_join(body_data, by = "id")
 
@@ -1294,7 +1295,7 @@ selected_vars
 ```
 
 
-```{r, echo=FALSE, warning=FALSE,message=FALSE§}
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
 
 # 1. Create both models
 
@@ -1442,7 +1443,10 @@ Among the variables considered, orbit uncertainty showed the strongest statistic
 
 ##
 
-We can conclude that variables, not included in NASA's own hazard criteria, can help determine whether an NEO is potentially hazardous.  The Independent Model produced a testing AUROC of 0.877, despite excluding MOID, absolute magnitude and estimated diameter. This suggests that alternative orbital and observational characteristics collectively could help determine whether an asteroid is potentially hazardous in a situation where the criteria variables cannot be determined.
+
+We can conclude that statistics, not included in NASA's own hazard criteria, can help determine whether an NEO is potentially hazardous. The full NASA hazard criteria model achieved a slightly higher AUROC than our NASA benchmark, suggesting that additional predictors can offer slight improvement when the defining criteria are already known. More significantly, the Independent Model achieved a testing AUROC of 0.877, despite excluding MOID, absolute magnitude and estimated diameter - the specific variables included in the NASA criterion. This suggests that alternative orbital and observational characteristics collectively could help determine whether an asteroid is potentially hazardous when the criteria variables cannot be found.
+
+The results of our backward feature selection supported several findings from our exploratory data analysis, with eccentricity, inclination, semi-major axis and miss distance being retained in both models. Relative velocity was also retained when NASA's criteria were excluded, suggesting it may provide useful additional predictive information. However, its contribution may have been overshadowed by the strong predictive power of MOID and absolute magnitude when these variables were included. Interestingly, orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to potentially hazardous asteroids receiving greater observational attention, allowing their orbital trajectories to be determined more accurately.
 
 ## References
 
