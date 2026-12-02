@@ -33,144 +33,92 @@ class: center, middle, inverse, title-slide
 
 
 
-class: center, middle
 
 # Research question
 
 ## Which physical and orbital characteristics are the strongest indicators of potential hazard in near-Earth objects?
 
-We compare models using NASA's classification criteria with models excluding those criteria and related diameter estimates.
-
-???
-
-Monitoring near-Earth objects is important for planetary defence. We predict the existing hazard classification, not the probability of a future collision. Our aim is to distinguish reproducing NASA's labels from identifying other useful predictors.
-
----
-
-# Our dataset
-
 .pull-left[
-## 25,869 observations
+**NASA's classification [3]**
 
-- NASA Near-Earth Objects (NEO) Full Dataset, obtained from Kaggle.
-- Physical characteristics, orbital elements and up to four recorded close approaches.
-- Response: `is_hazardous` (TRUE / FALSE).
+- MOID ≤ 0.05 AU.
+- Absolute magnitude (H) ≤ 22.
+- Both conditions must be met.
 ]
 .pull-right[
-## 19,921 observations
+**Our investigation**
 
-- Retain rows whose first listed close approach is with Earth for close-approach analysis and modelling.
-- Use relative velocity and miss distance from that approach.
-- Shared 75% training / 25% testing split.
+- Reproduce the existing hazard labels.
+- Investigate other predictors without using MOID, H or estimated diameter.
 ]
-
-.footnote[Sources: NASA NEO Full Dataset [1]; NASA CNEOS glossary [2].]
 
 ???
 
-The report describes 44 variables. The Earth filter uses only the first listed approach, not every Earth encounter. The magnitude filter used in some exploratory plots is not applied to the modelling dataset.
+We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between the two orbital paths. Absolute magnitude describes intrinsic brightness; it is associated with estimated diameter.
 
 ---
 
-# Why accuracy alone is misleading
+# Dataset and preparation
 
 .pull-left[
-- **9.7%** potentially hazardous in the full dataset.
-- **24.4%** after filtering to absolute magnitude ≤ 22.
-- Always predicting non-hazardous would achieve **90.3% accuracy** on the full dataset.
-
-We therefore assess discrimination using **ROC-AUC**.
+- **25,869** observations, 44 variables in the source dataset [1].
+- **19,921** retained for Earth close-approach analysis and modelling.
+- Shared 75% training / 25% testing split.
+- Response: potentially hazardous (TRUE/FALSE).
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/hazard-distribution-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
+Only **9.7%** of the full dataset is hazardous: accuracy alone is misleading, so we use **ROC-AUC**.
+
 ???
 
-The magnitude filter lets us investigate orbital associations among objects satisfying the brightness criterion. Accuracy alone would conceal poor detection of the minority class.
+The Earth filter uses only the first listed close approach. Filtering to H ≤ 22 raises the hazardous proportion to 24.4%. This filter is used for selected exploratory plots, not the modelling dataset. The common split uses seed 6767, as in the current report.
 
 ---
 
-# Does orbital eccentricity matter?
+# EDA: orbital characteristics
 
 .pull-left[
-Eccentricity measures how elongated an orbit is.
-
-- Hazardous median: **0.559**.
-- Non-hazardous median: **0.499**.
-
-The large overlap suggests eccentricity alone is insufficient for prediction.
-]
-.pull-right[
 &lt;img src="presentation_files/figure-html/eccentricity-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
-]
 
-???
-
-We hypothesised that elongated orbits could be more likely to cross Earth's orbit. The hazardous group has a slightly higher median, but the distributions overlap considerably. This is an association, not evidence of causation.
-
----
-
-# Orbital class and potential hazard
-
-.pull-left[
-- **Apollo / Aten:** Earth-crossing orbital classes.
-- **Amor:** approaches Earth's orbit from outside.
-- **Atira:** orbit lies inside Earth's orbit.
-
-Apollo and Aten have the highest hazardous proportions in the magnitude-filtered sample.
+**Eccentricity:** higher hazardous median, but considerable overlap.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/orbital-class-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+
+**Orbital class:** Apollo and Aten have the highest hazardous proportions.
 ]
 
 ???
 
-This supports our hypothesis that orbital class may be informative. Atira has only 38 observations after filtering, so interpret its estimated proportion cautiously. Definitions follow CNEOS [2].
+Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, non-hazardous 0.499. Apollo and Aten cross Earth's orbit; Amor approaches from outside; Atira lies inside Earth's orbit. The Atira sample is small (38 observations), so interpret its rate cautiously. Neither plot establishes causation.
 
 ---
 
-# Relative velocity
+# EDA: Earth close approaches
 
 .pull-left[
-Median relative velocity at Earth close approach:
-
-- Hazardous: **17.21 km/s**.
-- Non-hazardous: **14.17 km/s**.
-
-The hazardous distribution is shifted to the right, but there is substantial overlap.
-]
-.pull-right[
 &lt;img src="presentation_files/figure-html/relative-velocity-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
-]
 
-???
-
-Both distributions are positively skewed. Relative velocity might contribute to a multivariable model, but cannot reliably classify asteroids by itself.
-
----
-
-# Miss distance is not MOID
-
-.pull-left[
-- **Miss distance:** separation during a particular close approach.
-- **MOID:** minimum separation between the two orbital paths.
-
-Many potentially hazardous asteroids have an observed miss distance greater than 0.05 AU.
+**Relative velocity:** higher hazardous median (17.21 vs 14.17 km/s), but overlapping distributions.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/miss-distance-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+
+**Miss distance:** many hazardous objects pass farther away than 0.05 AU. Miss distance is not MOID.
 ]
 
 ???
 
-The dashed line is a reference distance, not a classification threshold for individual approaches. Orbital paths can be close even when the actual objects are not close during the observed encounter.
+Both plots use first listed Earth close approaches and H ≤ 22. The velocity distributions overlap; velocity alone is insufficient. Miss distance measures separation at a particular encounter, whereas MOID measures the minimum separation of the orbital paths. The dashed line is a reference only, not a hazard threshold for miss distance.
 
 ---
 
 # How closely do the data follow NASA's criteria?
 
-A potentially hazardous asteroid satisfies **both**: MOID ≤ 0.05 AU and absolute magnitude H ≤ 22 [3].
+Most observations follow the two NASA thresholds; a small number disagree [3].
 
 .pull-left[
 &lt;img src="presentation_files/figure-html/nasa-thresholds-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -182,29 +130,6 @@ A potentially hazardous asteroid satisfies **both**: MOID ≤ 0.05 AU and absolu
 ???
 
 Most hazardous observations satisfy both criteria while most non-hazardous observations do not. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and magnitude as a benchmark rather than treating them as novel predictors.
-
----
-
-# Predictive modelling: our approach
-
-.pull-left[
-## Criteria-inclusive
-
-- Start with MOID and absolute magnitude as a benchmark.
-- Investigate whether adding predictors improves discrimination.
-]
-.pull-right[
-## Criteria-excluded
-
-- Exclude MOID, absolute magnitude and estimated diameter.
-- Investigate whether alternative characteristics can distinguish hazardous objects.
-]
-
-**Evaluation:** shared 75/25 training/testing split; ROC-AUC to assess discrimination.
-
-???
-
-Using the same held-out observations allows a fair comparison. High benchmark performance is expected because its predictors define the existing labels.
 
 ---
 
@@ -223,6 +148,8 @@ Multiple logistic regression with two predictors:
 Training ROC-AUC: 0.987
 
 Our benchmark for reproducing NASA's classification.
+
+Shared 75/25 split; ROC-AUC on held-out data.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/nasa-criteria-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -232,7 +159,28 @@ Our benchmark for reproducing NASA's classification.
 
 ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations, not classification accuracy. The figures are recalculated when knitting, using the current shared split. The criteria are directly involved in defining the target.
 
-&lt;!-- Insert Brook's orbit shape EDA and model here when completed. --&gt;
+---
+
+# Orbital characteristics model
+
+.pull-left[
+**Brook — to complete**
+
+- Model predictors: [add]
+- Semi-major axis / inclination EDA: [add key finding]
+- Test ROC-AUC: [add]
+- Interpretation: [add]
+]
+.pull-right[
+
+.center[
+*Insert Brook's ROC curve or most informative EDA figure here.*
+]
+]
+
+???
+
+Use the same training and testing split as Jonah and Kate. Add Brook's model's test probabilities in test-row order to the final ROC comparison once available. Do not use a different split or make claims about the model before results are verified.
 
 ---
 
@@ -251,13 +199,13 @@ Backward feature selection using all 20 candidate predictors.
 
 ## 0.988 test ROC-AUC
 
-Does adding other variables improve on the NASA benchmark?
+**Finding:** [add after verification]
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/inclusive-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
-.footnote[Provisional results; evaluation checks ongoing.]
+**Provisional — verify final results.**
 
 ???
 
@@ -276,13 +224,13 @@ Exclude MOID, absolute magnitude and estimated diameter **before** backwards sel
 
 ## 0.877 test ROC-AUC
 
-Can orbital and observational variables predict hazard without the defining criteria?
+**Key predictors / finding:** [add after verification]
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/excluded-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
-.footnote[Provisional results; the CV/test discrepancy needs verification.]
+**Provisional — verify CV/test discrepancy.**
 
 ???
 
@@ -295,15 +243,16 @@ The report describes an unexpectedly high test ROC-AUC compared with cross-valid
 # Conclusion: comparing the models
 
 .pull-left[
-**Held-out test ROC-AUC**
+**Test ROC-AUC (provisional comparison)**
 
 - NASA benchmark: **0.987**
+- Orbital characteristics: [add Brook]
 - Criteria-inclusive: **0.988**
 - Criteria-excluded: **0.877**
 
-All curves use the same 4,981 test observations with available predictions from every model.
+**Main finding:** [complete]
 
-**Interpretation remains provisional** until the criteria-excluded model's evaluation is verified.
+**Limitations / answer to research question:** [complete]
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/combined-model-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -311,9 +260,7 @@ All curves use the same 4,981 test observations with available predictions from 
 
 ???
 
-Compare discrimination on exactly the same held-out observations. If some predictions were unavailable, 0 observations were omitted from all three curves; the earlier standalone benchmark may therefore have a slightly different AUROC. Discuss how the selected variables relate to the EDA after Kate verifies her results. Brook's model should be added to the comparison when ready. This is not a completed final conclusion.
-
-&lt;!-- Update this conclusion after Kate and Brook verify their final models. --&gt;
+Currently shows the three available models on the same 4,981 test rows with complete predictions. Add Brook's predictions and recompute the common evaluation set and ROC curves for all four models. Discuss whether the criteria-excluded model remains useful, which selected predictors relate to our EDA, potential separation warnings, and the unresolved CV/test discrepancy. Final conclusions intentionally left blank. Predicting the existing hazard label is not predicting actual impact probability.
 
 ---
 
@@ -325,7 +272,7 @@ Compare discrimination on exactly the same held-out observations. If some predic
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-All plots and models are generated from our project data and analysis.
+Completed figures and provisional model results are generated from our project data and analysis.
     </textarea>
 <style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
 <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>

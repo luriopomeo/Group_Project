@@ -14,6 +14,7 @@ output:
       countIncrementalSlides: false
 ---
 
+
 ```{r setup, include=FALSE}
 library(tidyverse)
 library(tidymodels)
@@ -21,7 +22,7 @@ library(knitr)
 library(xaringanthemer)
 style_xaringan()
 knitr::opts_chunk$set(echo=FALSE, message=FALSE, warning=FALSE,
-                      fig.retina=2, dpi=150, fig.width=6, fig.height=4,
+                      fig.retina=2, dpi=150, fig.width=6, fig.height=3.6,
                       out.width="100%", fig.align="center")
 neo_dur_df <- read_csv("data/neo_dur_df.csv", show_col_types=FALSE) |>
   mutate(is_potentially_hazardous_asteroid = as.factor(is_potentially_hazardous_asteroid)) |>
@@ -48,56 +49,40 @@ slide_theme <- theme_minimal(base_size=15) +
         legend.position="bottom")
 ```
 
-class: center, middle
-
 # Research question
 
 ## Which physical and orbital characteristics are the strongest indicators of potential hazard in near-Earth objects?
 
-We compare models using NASA's classification criteria with models excluding those criteria and related diameter estimates.
+.pull-left[
+**NASA's classification [3]**
+
+- MOID ≤ 0.05 AU.
+- Absolute magnitude (H) ≤ 22.
+- Both conditions must be met.
+]
+.pull-right[
+**Our investigation**
+
+- Reproduce the existing hazard labels.
+- Investigate other predictors without using MOID, H or estimated diameter.
+]
 
 ???
 
-Monitoring near-Earth objects is important for planetary defence. We predict the existing hazard classification, not the probability of a future collision. Our aim is to distinguish reproducing NASA's labels from identifying other useful predictors.
+We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between the two orbital paths. Absolute magnitude describes intrinsic brightness; it is associated with estimated diameter.
 
 ---
 
-# Our dataset
+# Dataset and preparation
 
 .pull-left[
-## `r format(nrow(neo_dur_df), big.mark=",")` observations
-
-- NASA Near-Earth Objects (NEO) Full Dataset, obtained from Kaggle.
-- Physical characteristics, orbital elements and up to four recorded close approaches.
-- Response: `is_hazardous` (TRUE / FALSE).
-]
-.pull-right[
-## `r format(nrow(near_earth_object_for_earth), big.mark=",")` observations
-
-- Retain rows whose first listed close approach is with Earth for close-approach analysis and modelling.
-- Use relative velocity and miss distance from that approach.
+- **`r format(nrow(neo_dur_df),big.mark=",")`** observations, 44 variables in the source dataset [1].
+- **`r format(nrow(near_earth_object_for_earth),big.mark=",")`** retained for Earth close-approach analysis and modelling.
 - Shared 75% training / 25% testing split.
-]
-
-.footnote[Sources: NASA NEO Full Dataset [1]; NASA CNEOS glossary [2].]
-
-???
-
-The report describes 44 variables. The Earth filter uses only the first listed approach, not every Earth encounter. The magnitude filter used in some exploratory plots is not applied to the modelling dataset.
-
----
-
-# Why accuracy alone is misleading
-
-.pull-left[
-- **`r round(hazard_pct(neo_dur_df),1)`%** potentially hazardous in the full dataset.
-- **`r round(hazard_pct(bright_neo),1)`%** after filtering to absolute magnitude ≤ 22.
-- Always predicting non-hazardous would achieve **`r round(100-hazard_pct(neo_dur_df),1)`% accuracy** on the full dataset.
-
-We therefore assess discrimination using **ROC-AUC**.
+- Response: potentially hazardous (TRUE/FALSE).
 ]
 .pull-right[
-```{r hazard-distribution}
+```{r hazard-distribution, fig.width=5.8, fig.height=3.25}
 bind_rows(neo_dur_df |> mutate(group="Full dataset"),
           bright_neo |> mutate(group="Magnitude ≤ 22")) |>
   count(group,is_hazardous) |> group_by(group) |>
@@ -112,48 +97,28 @@ bind_rows(neo_dur_df |> mutate(group="Full dataset"),
 ```
 ]
 
+Only **`r round(hazard_pct(neo_dur_df),1)`%** of the full dataset is hazardous: accuracy alone is misleading, so we use **ROC-AUC**.
+
 ???
 
-The magnitude filter lets us investigate orbital associations among objects satisfying the brightness criterion. Accuracy alone would conceal poor detection of the minority class.
+The Earth filter uses only the first listed close approach. Filtering to H ≤ 22 raises the hazardous proportion to `r round(hazard_pct(bright_neo),1)`%. This filter is used for selected exploratory plots, not the modelling dataset. The common split uses seed 6767, as in the current report.
 
 ---
 
-# Does orbital eccentricity matter?
+# EDA: orbital characteristics
 
 .pull-left[
-Eccentricity measures how elongated an orbit is.
-
-- Hazardous median: **`r round(med(bright_neo,"eccentricity","TRUE"),3)`**.
-- Non-hazardous median: **`r round(med(bright_neo,"eccentricity","FALSE"),3)`**.
-
-The large overlap suggests eccentricity alone is insufficient for prediction.
-]
-.pull-right[
-```{r eccentricity}
+```{r eccentricity, fig.width=5.8, fig.height=3.15}
 ggplot(bright_neo,aes(is_hazardous,eccentricity,fill=is_hazardous)) +
   geom_boxplot(alpha=.7) + scale_fill_manual(values=hazard_colours) +
-  labs(subtitle="Absolute magnitude ≤ 22",x="Potentially hazardous",y="Eccentricity") +
+  labs(title="Orbital eccentricity",subtitle="H ≤ 22",x="Potentially hazardous",y="Eccentricity") +
   slide_theme + theme(legend.position="none")
 ```
-]
 
-???
-
-We hypothesised that elongated orbits could be more likely to cross Earth's orbit. The hazardous group has a slightly higher median, but the distributions overlap considerably. This is an association, not evidence of causation.
-
----
-
-# Orbital class and potential hazard
-
-.pull-left[
-- **Apollo / Aten:** Earth-crossing orbital classes.
-- **Amor:** approaches Earth's orbit from outside.
-- **Atira:** orbit lies inside Earth's orbit.
-
-Apollo and Aten have the highest hazardous proportions in the magnitude-filtered sample.
+**Eccentricity:** higher hazardous median, but considerable overlap.
 ]
 .pull-right[
-```{r orbital-class}
+```{r orbital-class, fig.width=5.8, fig.height=3.15}
 bright_neo |> group_by(orbit_class_type) |>
   summarise(percentage=100*mean(is_hazardous=="TRUE",na.rm=TRUE),.groups="drop") |>
   ggplot(aes(orbit_class_type,percentage,fill=orbit_class_type)) +
@@ -162,73 +127,56 @@ bright_neo |> group_by(orbit_class_type) |>
   geom_hline(yintercept=hazard_pct(bright_neo),linetype="dashed") +
   scale_y_continuous(expand=expansion(mult=c(0,.18))) +
   scale_fill_manual(values=c(AMO="green4",APO="cyan4",ATE="orange",IEO="purple")) +
-  labs(subtitle="Absolute magnitude ≤ 22",x="Orbital class",y="Potentially hazardous (%)",
-       caption="Dashed line: overall filtered hazard proportion") +
+  labs(title="Orbital class",subtitle="H ≤ 22; dashed line = overall rate",
+       x="Orbital class",y="Potentially hazardous (%)") +
   slide_theme + theme(legend.position="none")
 ```
+
+**Orbital class:** Apollo and Aten have the highest hazardous proportions.
 ]
 
 ???
 
-This supports our hypothesis that orbital class may be informative. Atira has only `r sum(bright_neo$orbit_class_type == "IEO", na.rm=TRUE)` observations after filtering, so interpret its estimated proportion cautiously. Definitions follow CNEOS [2].
+Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous `r round(med(bright_neo,"eccentricity","TRUE"),3)`, non-hazardous `r round(med(bright_neo,"eccentricity","FALSE"),3)`. Apollo and Aten cross Earth's orbit; Amor approaches from outside; Atira lies inside Earth's orbit. The Atira sample is small (`r sum(bright_neo$orbit_class_type=="IEO",na.rm=TRUE)` observations), so interpret its rate cautiously. Neither plot establishes causation.
 
 ---
 
-# Relative velocity
+# EDA: Earth close approaches
 
 .pull-left[
-Median relative velocity at Earth close approach:
-
-- Hazardous: **`r round(med(bright_earth,"relative_velocity0","TRUE"),2)` km/s**.
-- Non-hazardous: **`r round(med(bright_earth,"relative_velocity0","FALSE"),2)` km/s**.
-
-The hazardous distribution is shifted to the right, but there is substantial overlap.
-]
-.pull-right[
-```{r relative-velocity}
+```{r relative-velocity, fig.width=5.8, fig.height=3.15}
 ggplot(bright_earth,aes(relative_velocity0,colour=is_hazardous)) +
   geom_density(linewidth=1) + scale_colour_manual(values=hazard_colours) +
-  labs(subtitle="Earth approaches; magnitude ≤ 22",x="Relative velocity (km/s)",
+  labs(title="Relative velocity",subtitle="Earth approaches; H ≤ 22",x="Relative velocity (km/s)",
        y="Density",colour="Hazardous") + slide_theme
 ```
-]
 
-???
-
-Both distributions are positively skewed. Relative velocity might contribute to a multivariable model, but cannot reliably classify asteroids by itself.
-
----
-
-# Miss distance is not MOID
-
-.pull-left[
-- **Miss distance:** separation during a particular close approach.
-- **MOID:** minimum separation between the two orbital paths.
-
-Many potentially hazardous asteroids have an observed miss distance greater than 0.05 AU.
+**Relative velocity:** higher hazardous median (`r round(med(bright_earth,"relative_velocity0","TRUE"),2)` vs `r round(med(bright_earth,"relative_velocity0","FALSE"),2)` km/s), but overlapping distributions.
 ]
 .pull-right[
-```{r miss-distance}
+```{r miss-distance, fig.width=5.8, fig.height=3.15}
 ggplot(bright_earth,aes(miss_distance_kilometers0/1e6,colour=is_hazardous)) +
   geom_density(linewidth=1) + geom_vline(xintercept=7.47989354,linetype="dashed") +
   scale_colour_manual(values=hazard_colours) +
-  labs(subtitle="Earth approaches; magnitude ≤ 22",x="Miss distance (million km)",
-       y="Density",colour="Hazardous",caption="Dashed line: 0.05 AU for comparison only") + slide_theme
+  labs(title="Miss distance",subtitle="Earth approaches; H ≤ 22",x="Miss distance (million km)",
+       y="Density",colour="Hazardous",caption="Dashed line: 0.05 AU reference") + slide_theme
 ```
+
+**Miss distance:** many hazardous objects pass farther away than 0.05 AU. Miss distance is not MOID.
 ]
 
 ???
 
-The dashed line is a reference distance, not a classification threshold for individual approaches. Orbital paths can be close even when the actual objects are not close during the observed encounter.
+Both plots use first listed Earth close approaches and H ≤ 22. The velocity distributions overlap; velocity alone is insufficient. Miss distance measures separation at a particular encounter, whereas MOID measures the minimum separation of the orbital paths. The dashed line is a reference only, not a hazard threshold for miss distance.
 
 ---
 
 # How closely do the data follow NASA's criteria?
 
-A potentially hazardous asteroid satisfies **both**: MOID ≤ 0.05 AU and absolute magnitude H ≤ 22 [3].
+Most observations follow the two NASA thresholds; a small number disagree [3].
 
 .pull-left[
-```{r nasa-thresholds, fig.height=3.6}
+```{r nasa-thresholds, fig.height=3.05}
 ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
   geom_point(alpha=.3,size=.5) + facet_wrap(~is_hazardous) +
   geom_vline(xintercept=.05,linetype="dashed") + geom_hline(yintercept=22,linetype="dashed") +
@@ -238,7 +186,7 @@ ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magni
 ```
 ]
 .pull-right[
-```{r nasa-thresholds-zoom, fig.height=3.6}
+```{r nasa-thresholds-zoom, fig.height=3.05}
 ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
   geom_point(alpha=.5,size=1) + geom_vline(xintercept=.05,linetype="dashed") +
   geom_hline(yintercept=22,linetype="dashed") + coord_cartesian(xlim=c(0,.1),ylim=c(21,23)) +
@@ -250,29 +198,6 @@ ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magni
 ???
 
 Most hazardous observations satisfy both criteria while most non-hazardous observations do not. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and magnitude as a benchmark rather than treating them as novel predictors.
-
----
-
-# Predictive modelling: our approach
-
-.pull-left[
-## Criteria-inclusive
-
-- Start with MOID and absolute magnitude as a benchmark.
-- Investigate whether adding predictors improves discrimination.
-]
-.pull-right[
-## Criteria-excluded
-
-- Exclude MOID, absolute magnitude and estimated diameter.
-- Investigate whether alternative characteristics can distinguish hazardous objects.
-]
-
-**Evaluation:** shared 75/25 training/testing split; ROC-AUC to assess discrimination.
-
-???
-
-Using the same held-out observations allows a fair comparison. High benchmark performance is expected because its predictors define the existing labels.
 
 ---
 
@@ -302,6 +227,8 @@ Multiple logistic regression with two predictors:
 Training ROC-AUC: `r sprintf("%.3f",nasa_criteria_train_auc)`
 
 Our benchmark for reproducing NASA's classification.
+
+Shared 75/25 split; ROC-AUC on held-out data.
 ]
 .pull-right[
 ```{r nasa-criteria-roc}
@@ -314,7 +241,28 @@ nasa_criteria_test_pred |> roc_curve(truth=is_hazardous,.pred_TRUE,event_level="
 
 ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations, not classification accuracy. The figures are recalculated when knitting, using the current shared split. The criteria are directly involved in defining the target.
 
-<!-- Insert Brook's orbit shape EDA and model here when completed. -->
+---
+
+# Orbital characteristics model
+
+.pull-left[
+**Brook — to complete**
+
+- Model predictors: [add]
+- Semi-major axis / inclination EDA: [add key finding]
+- Test ROC-AUC: [add]
+- Interpretation: [add]
+]
+.pull-right[
+
+.center[
+*Insert Brook's ROC curve or most informative EDA figure here.*
+]
+]
+
+???
+
+Use the same training and testing split as Jonah and Kate. Add Brook's model's test probabilities in test-row order to the final ROC comparison once available. Do not use a different split or make claims about the model before results are verified.
 
 ---
 
@@ -447,7 +395,7 @@ Backward feature selection using all `r length(candidate_vars)` candidate predic
 
 ## `r sprintf("%.3f",auc_for("inclusive"))` test ROC-AUC
 
-Does adding other variables improve on the NASA benchmark?
+**Finding:** [add after verification]
 ]
 .pull-right[
 ```{r inclusive-roc}
@@ -455,7 +403,7 @@ plot_roc("Criteria-inclusive") + theme(legend.position="none")
 ```
 ]
 
-.footnote[Provisional results; evaluation checks ongoing.]
+**Provisional — verify final results.**
 
 ???
 
@@ -474,7 +422,7 @@ Exclude MOID, absolute magnitude and estimated diameter **before** backwards sel
 
 ## `r sprintf("%.3f",auc_for("independent"))` test ROC-AUC
 
-Can orbital and observational variables predict hazard without the defining criteria?
+**Key predictors / finding:** [add after verification]
 ]
 .pull-right[
 ```{r excluded-roc}
@@ -482,7 +430,7 @@ plot_roc("Criteria-excluded") + theme(legend.position="none")
 ```
 ]
 
-.footnote[Provisional results; the CV/test discrepancy needs verification.]
+**Provisional — verify CV/test discrepancy.**
 
 ???
 
@@ -495,18 +443,19 @@ The report describes an unexpectedly high test ROC-AUC compared with cross-valid
 # Conclusion: comparing the models
 
 .pull-left[
-**Held-out test ROC-AUC**
+**Test ROC-AUC (provisional comparison)**
 
 - NASA benchmark: **`r sprintf("%.3f",auc_for("benchmark"))`**
+- Orbital characteristics: [add Brook]
 - Criteria-inclusive: **`r sprintf("%.3f",auc_for("inclusive"))`**
 - Criteria-excluded: **`r sprintf("%.3f",auc_for("independent"))`**
 
-All curves use the same `r format(nrow(comparison_test),big.mark=",")` test observations with available predictions from every model.
+**Main finding:** [complete]
 
-**Interpretation remains provisional** until the criteria-excluded model's evaluation is verified.
+**Limitations / answer to research question:** [complete]
 ]
 .pull-right[
-```{r combined-model-roc, fig.width=6,fig.height=4.5}
+```{r combined-model-roc, fig.width=6,fig.height=3.7}
 plot_roc(unname(model_labels)) +
   guides(colour=guide_legend(nrow=2,byrow=TRUE),
          linetype=guide_legend(nrow=2,byrow=TRUE))
@@ -515,9 +464,7 @@ plot_roc(unname(model_labels)) +
 
 ???
 
-Compare discrimination on exactly the same held-out observations. If some predictions were unavailable, `r nrow(comparison_all)-nrow(comparison_test)` observations were omitted from all three curves; the earlier standalone benchmark may therefore have a slightly different AUROC. Discuss how the selected variables relate to the EDA after Kate verifies her results. Brook's model should be added to the comparison when ready. This is not a completed final conclusion.
-
-<!-- Update this conclusion after Kate and Brook verify their final models. -->
+Currently shows the three available models on the same `r format(nrow(comparison_test),big.mark=",")` test rows with complete predictions. Add Brook's predictions and recompute the common evaluation set and ROC curves for all four models. Discuss whether the criteria-excluded model remains useful, which selected predictors relate to our EDA, potential separation warnings, and the unresolved CV/test discrepancy. Final conclusions intentionally left blank. Predicting the existing hazard label is not predicting actual impact probability.
 
 ---
 
@@ -529,4 +476,4 @@ Compare discrimination on exactly the same held-out observations. If some predic
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-All plots and models are generated from our project data and analysis.
+Completed figures and provisional model results are generated from our project data and analysis.
