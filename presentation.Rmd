@@ -58,7 +58,6 @@ slide_theme <- theme_minimal(base_size=15) +
 
 - MOID ≤ 0.05 AU.
 - Absolute magnitude (H) ≤ 22.
-- Both conditions must be met.
 ]
 .pull-right[
 **Our investigation**
@@ -76,7 +75,7 @@ We predict the existing potentially hazardous classification, not the probabilit
 # Dataset and preparation
 
 .pull-left[
-- **`r format(nrow(neo_dur_df),big.mark=",")`** observations, 44 variables in the source dataset [1].
+- **`r format(nrow(neo_dur_df),big.mark=",")`** observations with 44 variables in the source dataset [1].
 - **`r format(nrow(near_earth_object_for_earth),big.mark=",")`** retained for Earth close-approach analysis and modelling.
 - Shared 75% training / 25% testing split.
 - Response: potentially hazardous (TRUE/FALSE).
@@ -228,12 +227,12 @@ Training ROC-AUC: `r sprintf("%.3f",nasa_criteria_train_auc)`
 
 Our benchmark for reproducing NASA's classification.
 
-Shared 75/25 split; ROC-AUC on held-out data.
+Shared 75/25 split; ROC-AUC on test data.
 ]
 .pull-right[
 ```{r nasa-criteria-roc}
 nasa_criteria_test_pred |> roc_curve(truth=is_hazardous,.pred_TRUE,event_level="second") |>
-  autoplot() + labs(title="ROC curve: held-out test set") + slide_theme
+  autoplot() + labs(title="ROC curve: test set") + slide_theme
 ```
 ]
 

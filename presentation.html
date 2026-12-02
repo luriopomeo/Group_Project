@@ -43,7 +43,6 @@ class: center, middle, inverse, title-slide
 
 - MOID ≤ 0.05 AU.
 - Absolute magnitude (H) ≤ 22.
-- Both conditions must be met.
 ]
 .pull-right[
 **Our investigation**
@@ -61,7 +60,7 @@ We predict the existing potentially hazardous classification, not the probabilit
 # Dataset and preparation
 
 .pull-left[
-- **25,869** observations, 44 variables in the source dataset [1].
+- **25,869** observations with 44 variables in the source dataset [1].
 - **19,921** retained for Earth close-approach analysis and modelling.
 - Shared 75% training / 25% testing split.
 - Response: potentially hazardous (TRUE/FALSE).
@@ -149,7 +148,7 @@ Training ROC-AUC: 0.987
 
 Our benchmark for reproducing NASA's classification.
 
-Shared 75/25 split; ROC-AUC on held-out data.
+Shared 75/25 split; ROC-AUC on test data.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/nasa-criteria-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
