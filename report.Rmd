@@ -836,8 +836,8 @@ ggplot(
   ) +
   labs(
     title = "ROC Curve Comparison",
-    x = "False Positive Rate",
-    y = "True Positive Rate",
+    x = "1-specificity",
+    y = "sensitivity",
     colour = "Model"
   ) +
   theme_minimal()
