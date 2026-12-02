@@ -11,7 +11,7 @@
 
 <meta name="author" content="by Mean Girls: Alfie, Kate, Brook, Jonah &amp; Lucio" />
 
-<meta name="date" content="2026-11-27" />
+<meta name="date" content="2026-11-30" />
 
 <title>IDS investigation worksheet</title>
 
@@ -353,7 +353,7 @@ display: none;
 <h1 class="title toc-ignore">IDS investigation worksheet</h1>
 <h4 class="author">by Mean Girls: Alfie, Kate, Brook, Jonah &amp;
 Lucio</h4>
-<h4 class="date">2026-11-27</h4>
+<h4 class="date">2026-11-30</h4>
 
 </div>
 
@@ -2055,15 +2055,18 @@ glimpse(asteroids_model)</code></pre>
 
 asteroids_model &lt;- neofe_train %&gt;%
   mutate(
+    is_hazardous = factor(
+      is_hazardous,
+      levels = c(FALSE, TRUE)
+    ),
     diameter = (
       estimated_diameter_kilometers_min +
       estimated_diameter_kilometers_max
-    ) / 2,
+    ) / 2
   ) %&gt;%
   select(
     id,
     is_hazardous,
-    diameter,
     eccentricity,
     inclination,
     semi_major_axis,
@@ -2080,7 +2083,10 @@ asteroids_model &lt;- neofe_train %&gt;%
     mean_anomaly,
     orbit_uncertainty,
     data_arc_in_days,
-    observations_used
+    observations_used,
+    absolute_magnitude_h,
+    minimum_orbit_intersection,
+    diameter
   )</code></pre>
 <pre class="r"><code>#Initial logistic regression model
 
@@ -2092,9 +2098,9 @@ full_model &lt;- glm(
   is_hazardous ~ . -is_hazardous -id,
   data = asteroids_model,
   family = binomial
-)
-
-summary(full_model)</code></pre>
+)</code></pre>
+<pre><code>## Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred</code></pre>
+<pre class="r"><code>summary(full_model)</code></pre>
 <pre><code>## 
 ## Call:
 ## glm(formula = is_hazardous ~ . - is_hazardous - id, family = binomial, 
@@ -2102,36 +2108,38 @@ summary(full_model)</code></pre>
 ## 
 ## Coefficients: (1 not defined because of singularities)
 ##                               Estimate Std. Error z value Pr(&gt;|z|)    
-## (Intercept)                 -3.405e+01  4.419e+00  -7.704 1.31e-14 ***
-## diameter                    -4.733e-01  1.149e-01  -4.119 3.81e-05 ***
-## eccentricity                -3.284e+00  8.376e-01  -3.921 8.83e-05 ***
-## inclination                  3.336e-02  6.875e-03   4.852 1.22e-06 ***
-## semi_major_axis              1.954e+01  3.096e+00   6.313 2.73e-10 ***
-## miss_distance_kilometers0   -2.839e-08  1.951e-09 -14.555  &lt; 2e-16 ***
-## relative_velocity0           8.973e-02  8.316e-03  10.789  &lt; 2e-16 ***
-## jupiter_tisserand_invariant  7.608e+00  9.356e-01   8.132 4.23e-16 ***
-## changed_bodyTRUE            -2.252e-01  7.771e-02  -2.898  0.00375 ** 
-## orbital_period              -1.830e-02  3.278e-03  -5.582 2.37e-08 ***
-## perihelion_distance         -6.606e+00  7.624e-01  -8.664  &lt; 2e-16 ***
+## (Intercept)                  6.343e+01  7.019e+00   9.036  &lt; 2e-16 ***
+## eccentricity                -8.905e-01  1.523e+00  -0.585  0.55877    
+## inclination                  3.029e-02  1.253e-02   2.418  0.01563 *  
+## semi_major_axis              4.063e+00  3.053e+00   1.331  0.18324    
+## miss_distance_kilometers0    3.444e-09  3.485e-09   0.988  0.32309    
+## relative_velocity0           3.514e-03  1.447e-02   0.243  0.80807    
+## jupiter_tisserand_invariant  2.651e+00  1.683e+00   1.576  0.11513    
+## changed_bodyTRUE             3.573e-02  1.472e-01   0.243  0.80823    
+## orbital_period              -3.213e-03  3.012e-03  -1.067  0.28603    
+## perihelion_distance         -2.116e+00  1.362e+00  -1.553  0.12046    
 ## aphelion_distance                   NA         NA      NA       NA    
-## mean_motion                 -2.114e+01  2.705e+00  -7.815 5.49e-15 ***
-## ascending_node_longitude     1.650e-04  3.195e-04   0.517  0.60548    
-## perihelion_argument         -2.204e-05  3.205e-04  -0.069  0.94516    
-## mean_anomaly                -3.230e-04  3.182e-04  -1.015  0.31002    
-## orbit_uncertainty           -4.364e-01  1.791e-02 -24.375  &lt; 2e-16 ***
-## data_arc_in_days             2.681e-05  1.257e-05   2.132  0.03303 *  
-## observations_used            4.809e-04  8.399e-05   5.726 1.03e-08 ***
+## mean_motion                 -8.308e+00  5.195e+00  -1.599  0.10975    
+## ascending_node_longitude    -1.723e-04  5.874e-04  -0.293  0.76932    
+## perihelion_argument         -3.035e-04  5.984e-04  -0.507  0.61203    
+## mean_anomaly                -1.546e-04  5.869e-04  -0.263  0.79221    
+## orbit_uncertainty           -9.119e-02  3.351e-02  -2.721  0.00651 ** 
+## data_arc_in_days            -1.103e-05  2.598e-05  -0.424  0.67120    
+## observations_used            4.050e-04  1.317e-04   3.075  0.00210 ** 
+## absolute_magnitude_h        -3.138e+00  1.289e-01 -24.350  &lt; 2e-16 ***
+## minimum_orbit_intersection  -1.230e+02  4.577e+00 -26.875  &lt; 2e-16 ***
+## diameter                    -8.094e+00  4.650e-01 -17.405  &lt; 2e-16 ***
 ## ---
 ## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
 ## 
 ## (Dispersion parameter for binomial family taken to be 1)
 ## 
 ##     Null deviance: 8936.7  on 14874  degrees of freedom
-## Residual deviance: 6367.3  on 14857  degrees of freedom
+## Residual deviance: 1829.0  on 14855  degrees of freedom
 ##   (65 observations deleted due to missingness)
-## AIC: 6403.3
+## AIC: 1869
 ## 
-## Number of Fisher Scoring iterations: 7</code></pre>
+## Number of Fisher Scoring iterations: 10</code></pre>
 <pre class="r"><code>correlations &lt;- asteroids_model %&gt;%
   select(
     -id,
@@ -2232,15 +2240,16 @@ anova(reduced_model, full_model, test = &quot;Chisq&quot;)</code></pre>
 ## Model 1: is_hazardous ~ diameter + eccentricity + inclination + semi_major_axis + 
 ##     jupiter_tisserand_invariant + changed_body + perihelion_distance + 
 ##     orbit_uncertainty + data_arc_in_days + observations_used
-## Model 2: is_hazardous ~ (id + diameter + eccentricity + inclination + 
-##     semi_major_axis + miss_distance_kilometers0 + relative_velocity0 + 
-##     jupiter_tisserand_invariant + changed_body + orbital_period + 
-##     perihelion_distance + aphelion_distance + mean_motion + ascending_node_longitude + 
-##     perihelion_argument + mean_anomaly + orbit_uncertainty + 
-##     data_arc_in_days + observations_used) - is_hazardous - id
+## Model 2: is_hazardous ~ (id + eccentricity + inclination + semi_major_axis + 
+##     miss_distance_kilometers0 + relative_velocity0 + jupiter_tisserand_invariant + 
+##     changed_body + orbital_period + perihelion_distance + aphelion_distance + 
+##     mean_motion + ascending_node_longitude + perihelion_argument + 
+##     mean_anomaly + orbit_uncertainty + data_arc_in_days + observations_used + 
+##     absolute_magnitude_h + minimum_orbit_intersection + diameter) - 
+##     is_hazardous - id
 ##   Resid. Df Resid. Dev Df Deviance  Pr(&gt;Chi)    
 ## 1     14864     6686.6                          
-## 2     14857     6367.3  7   319.27 &lt; 2.2e-16 ***
+## 2     14855     1829.0  9   4857.6 &lt; 2.2e-16 ***
 ## ---
 ## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 <pre class="r"><code># Comparison of the Full and Reduced Models
@@ -2252,6 +2261,437 @@ anova(reduced_model, full_model, test = &quot;Chisq&quot;)</code></pre>
 # Initial Conclusion
 
 # Since the main aim of our project is to identify which asteroid characteristics are most strongly associated with potentially hazardous classification, retaining relevant information in the model is particularly important. Although the correlation analysis suggested that some predictors contain overlapping information, removing them resulted in a substantial deterioration in model fit. Therefore, the full model was retained as the preferred candidate for further analysis. At this stage, we cannot assume that strongly correlated predictors are unnecessary or that their individual contributions can be ignored. Instead, we need to investigate their effects further, while taking potential multicollinearity into account. The predictive performance of the model on unseen data will also need to be assessed before drawing a final conclusion.</code></pre>
+<p><em>This is the model that have everything:</em></p>
+<pre class="r"><code>library(tidyverse)
+library(tidymodels)
+vars &lt;- setdiff(
+  names(asteroids_model),
+  c(&quot;id&quot;, &quot;is_hazardous&quot;)
+)
+set.seed(123)
+
+folds &lt;- vfold_cv(
+  asteroids_model,
+  v = 5,
+  strata = is_hazardous
+)
+
+cv_auc &lt;- function(dropped) {
+
+  predictors &lt;- setdiff(vars, dropped)
+
+  asteroid_workflow &lt;- workflow() %&gt;%
+    add_model(
+      logistic_reg() %&gt;%
+        set_engine(&quot;glm&quot;)
+    ) %&gt;%
+    add_formula(
+      reformulate(predictors, response = &quot;is_hazardous&quot;)
+    )
+
+  results &lt;- fit_resamples(
+    asteroid_workflow,
+    resamples = folds,
+    metrics = metric_set(roc_auc)
+  )
+
+  collect_metrics(results) %&gt;%
+    filter(.metric == &quot;roc_auc&quot;) %&gt;%
+    pull(mean)
+}
+dropped &lt;- character(0)
+
+best &lt;- cv_auc(dropped)</code></pre>
+<pre><code>## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred</code></pre>
+<pre><code>## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5</code></pre>
+<pre class="r"><code>history &lt;- tibble()
+
+repeat {
+
+  remaining &lt;- setdiff(vars, dropped)
+
+  if (length(remaining) == 1) break
+
+  scores &lt;- map_dbl(
+    remaining,
+    ~ cv_auc(c(dropped, .x))
+  )
+
+  history &lt;- bind_rows(
+    history,
+    tibble(
+      round = length(dropped) + 1,
+      drop = remaining,
+      cv_auc = scores
+    )
+  )
+
+  if (max(scores) &lt;= best) break
+
+  dropped &lt;- c(
+    dropped,
+    remaining[which.max(scores)]
+  )
+
+  best &lt;- max(scores)
+}</code></pre>
+<pre><code>## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x2
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x4
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x4There were issues with some computations   A: x5There were issues with some computations   A: x5</code></pre>
+<pre class="r"><code>dropped</code></pre>
+<pre><code>## [1] &quot;data_arc_in_days&quot;            &quot;relative_velocity0&quot;         
+## [3] &quot;mean_anomaly&quot;                &quot;orbital_period&quot;             
+## [5] &quot;jupiter_tisserand_invariant&quot;</code></pre>
+<pre class="r"><code>selected_vars &lt;- setdiff(vars, dropped)
+selected_vars</code></pre>
+<pre><code>##  [1] &quot;eccentricity&quot;               &quot;inclination&quot;               
+##  [3] &quot;semi_major_axis&quot;            &quot;miss_distance_kilometers0&quot; 
+##  [5] &quot;changed_body&quot;               &quot;perihelion_distance&quot;       
+##  [7] &quot;aphelion_distance&quot;          &quot;mean_motion&quot;               
+##  [9] &quot;ascending_node_longitude&quot;   &quot;perihelion_argument&quot;       
+## [11] &quot;orbit_uncertainty&quot;          &quot;observations_used&quot;         
+## [13] &quot;absolute_magnitude_h&quot;       &quot;minimum_orbit_intersection&quot;
+## [15] &quot;diameter&quot;</code></pre>
+<p><em>This is the model that have everything but “diameter”,
+“minimum_orbit_intersection”,“absolute_magnitude_h”:</em></p>
+<pre class="r"><code>library(tidyverse)
+library(tidymodels)
+vars &lt;- setdiff(
+  names(asteroids_model),
+  c(&quot;id&quot;, &quot;is_hazardous&quot;, &quot;diameter&quot;, &quot;minimum_orbit_intersection&quot;,&quot;absolute_magnitude_h&quot;  )
+)
+set.seed(123)
+
+folds &lt;- vfold_cv(
+  asteroids_model,
+  v = 5,
+  strata = is_hazardous
+)
+
+cv_auc &lt;- function(dropped) {
+
+  predictors &lt;- setdiff(vars, dropped)
+
+  asteroid_workflow &lt;- workflow() %&gt;%
+    add_model(
+      logistic_reg() %&gt;%
+        set_engine(&quot;glm&quot;)
+    ) %&gt;%
+    add_formula(
+      reformulate(predictors, response = &quot;is_hazardous&quot;)
+    )
+
+  results &lt;- fit_resamples(
+    asteroid_workflow,
+    resamples = folds,
+    metrics = metric_set(roc_auc)
+  )
+
+  collect_metrics(results) %&gt;%
+    filter(.metric == &quot;roc_auc&quot;) %&gt;%
+    pull(mean)
+}
+dropped &lt;- character(0)
+
+best &lt;- cv_auc(dropped)</code></pre>
+<pre><code>## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred</code></pre>
+<pre><code>## There were issues with some computations   A: x1There were issues with some computations   A: x1</code></pre>
+<pre class="r"><code>history &lt;- tibble()
+
+repeat {
+
+  remaining &lt;- setdiff(vars, dropped)
+
+  if (length(remaining) == 1) break
+
+  scores &lt;- map_dbl(
+    remaining,
+    ~ cv_auc(c(dropped, .x))
+  )
+
+  history &lt;- bind_rows(
+    history,
+    tibble(
+      round = length(dropped) + 1,
+      drop = remaining,
+      cv_auc = scores
+    )
+  )
+
+  if (max(scores) &lt;= best) break
+
+  dropped &lt;- c(
+    dropped,
+    remaining[which.max(scores)]
+  )
+
+  best &lt;- max(scores)
+}</code></pre>
+<pre><code>## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x2There were issues with some computations   A: x3There were issues with some computations   A: x3
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1
+## → A | warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+## There were issues with some computations   A: x1There were issues with some computations   A: x1</code></pre>
+<pre class="r"><code>best</code></pre>
+<pre><code>## [1] 0.8816768</code></pre>
+<p>*Model 1 uses the full set of available predictors, excluding five
+variables that did not improve its performance. It achieves an accuracy
+of over 99%, outperforming the model based only on the three parameters
+used by NASA (approximately 98%). However, this improvement comes at the
+cost of greater complexity, as the model uses 15 predictors rather than
+just three.</p>
+<p>Model 2 excludes the three NASA parameters from the beginning and
+performs feature selection using only the remaining variables. This
+makes the model more independent of NASA’s existing hazard assessment
+criteria. Although its predictive performance is considerably lower, the
+model achieves a cross-validated ROC-AUC of 88%, it provides an
+alternative assessment based on independent characteristics.*</p>
 
 
 

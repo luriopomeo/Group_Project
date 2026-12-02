@@ -488,7 +488,7 @@ nasa_criteria_test_pred %>%
 #### Brook orbit shape model
 
 #### Kate Models
-```{r}
+```{r,echo=FALSE}
 body_data <- neo_dur_df %>%
   mutate(
     changed_body = pmap_lgl(
@@ -511,7 +511,7 @@ body_data <- neo_dur_df %>%
 
 ```
 
-```{r}
+```{r, echo=FALSE}
 set.seed(6767)
 neo_split <- initial_split(near_earth_object_for_earth)
 neofe_train <- training(neo_split)
@@ -535,7 +535,7 @@ neofe_test <- neofe_test %>%
   )
 ```
 
-```{r}
+```{r,echo=FALSE}
 #Dataset preparation
 
 #The initial modelling dataset was expanded by adding further orbital and observational characteristics from the original dataset. These variables were selected to investigate a broader range of potential predictors of asteroid hazard classification, including orbital properties and the quality and extent of observational data.
@@ -578,7 +578,7 @@ asteroids_model <- neofe_train %>%
 ```
 
 *This is the model that have everything:*
-```{r}
+```{r,echo=FALSE}
 
 library(tidyverse)
 library(tidymodels)
@@ -667,7 +667,7 @@ selected_vars1
 ```
 
 *This is the model that have everything but "diameter", "minimum_orbit_intersection","absolute_magnitude_h". We call it interdependent model:*
-```{r}
+```{r, echo=FALSE}
 library(tidyverse)
 library(tidymodels)
 vars <- setdiff(
@@ -746,7 +746,7 @@ selected_vars
 ```
 
 
-```{r}
+```{r, echo=FALSE}
 
 # 1. Create both models
 
@@ -871,6 +871,7 @@ bind_rows(
 )
 
 ```
+
 We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
 
 Both models were developed using backward feature selection, starting with an initial set of 20 candidate predictors. For the Independent Model, three parameters associated with NASA's existing hazard assessment approach were excluded before feature selection, leaving 17 candidate predictors. The selection procedure then iteratively removed predictors when doing so improved the mean ROC-AUC obtained through five-fold cross-validation.
@@ -887,9 +888,10 @@ Our preliminary analysis also showed that NASA's two main hazard assessment crit
 
 In the next stage, we will investigate the unexpectedly high test ROC-AUC, check for missing data and differences between the training and test datasets, and verify that the evaluation procedure is consistent. We will then reassess the models' performance and determine how reliably the Independent Model can predict asteroid hazard status without directly using NASA's criteria.
 
-##Most Important Predictors
+## Most Important Predictors
 
 Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter's Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable.
+
 ## References
 
 [1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved 18 October 2026, from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
