@@ -88,11 +88,10 @@ near_earth_object_for_earth <- neo_dur_df |>
   filter(orbiting_body0 == "Earth")
 
 ## Training / Testing split:
-set.seed(1234)
+set.seed(6767)
 neo_split <- initial_split(near_earth_object_for_earth)
-neo_train <- training(neo_split)
-neo_test  <- testing(neo_split)
-
+neofe_train <- training(neo_split)
+neofe_test <- testing(neo_split)
 ```
 
 
@@ -431,7 +430,7 @@ Our research goal was to determine the physical and orbital characteristics that
 
 #### NASA criteria model
 ```{r nasa_criteria_model, echo=FALSE, message=FALSE}
-nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h, data = neo_train)
+nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h, data = neofe_train)
 
 nasa_criteria_mod <- logistic_reg() %>%
   set_engine("glm")
@@ -441,13 +440,13 @@ nasa_criteria_wflow <- workflow() %>%
   add_recipe(nasa_criteria_rec)
 
 nasa_criteria_fit <- nasa_criteria_wflow %>%
-  fit(data = neo_train)
+  fit(data = neofe_train)
 
-nasa_criteria_train_pred <- predict(nasa_criteria_fit, neo_train, type = "prob") %>%
-  bind_cols(neo_train)
+nasa_criteria_train_pred <- predict(nasa_criteria_fit, neofe_train, type = "prob") %>%
+  bind_cols(neofe_train)
 
-nasa_criteria_test_pred <- predict(nasa_criteria_fit, neo_test, type = "prob") %>%
-  bind_cols(neo_test)
+nasa_criteria_test_pred <- predict(nasa_criteria_fit, neofe_test, type = "prob") %>%
+  bind_cols(neofe_test)
 
 nasa_criteria_train_auc <- nasa_criteria_train_pred %>%
   roc_auc(
@@ -512,11 +511,6 @@ body_data <- neo_dur_df %>%
 ```
 
 ```{r, echo=FALSE}
-set.seed(6767)
-neo_split <- initial_split(near_earth_object_for_earth)
-neofe_train <- training(neo_split)
-neofe_test <- testing(neo_split)
-
 neofe_train <- neofe_train %>%
   left_join(body_data, by = "id")
 
