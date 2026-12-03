@@ -1245,7 +1245,7 @@ repeat {
     )
   )
 
-  if (max(scores) <= best1) break
+  if (max(scores) < best1) break
 
   dropped1 <- c(
     dropped1,
@@ -1333,7 +1333,7 @@ repeat {
     )
   )
 
-  if (max(scores) <= best) break
+  if (max(scores) < best) break
 
   dropped <- c(
     dropped,
