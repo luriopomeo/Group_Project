@@ -1409,22 +1409,14 @@ bind_rows(
 )
 
 ```
+We developed two logistic regression models using backward elimination to identify predictors of asteroid hazard classification. Both started with 20 candidate variables. For the Independent Model, we excluded three NASA-related criteria (MOID, estimated diameter and absolute magnitude), leaving 17 candidates. Variables were removed only when their exclusion strictly improved the mean ROC-AUC across five-fold cross-validation. The final Full and Independent Models retained 8 and 13 predictors, respectively. 
 
-We developed two logistic regression models to investigate which asteroid characteristics are most useful for predicting whether an asteroid is potentially hazardous.
+Interestingly, relative velocity, Jupiter's Tisserand invariant, orbital period and mean anomaly were removed from the Full Model but retained in the Independent Model, suggesting that they provide useful predictive information when NASA related criteria are excluded. Eccentricity, inclination, semi-major axis and miss distance were retained in both models. However, correlations between orbital characteristics mean that their individual importance cannot be established from selection alone.
 
-Both models were developed using backward feature selection, starting with an initial set of 20 candidate predictors. For the Independent Model, we started with the same 20 candidates excluding variables associated with NASA's hazard classification criteria (MOID, Estimated diameter and absolute magnitude), leaving 17 candidate predictors. The selection procedure then iteratively removed predictors when doing so improved the mean ROC-AUC obtained through five-fold cross-validation.
+The Independent Model achieved a mean five-fold cross-validation ROC-AUC of 0.882 and a training ROC-AUC of 0.884. On the unseen test dataset, the Full Model achieved an ROC-AUC of 0.9875, while the Independent Model achieved 0.8768. The similar training and cross-validation results for the Independent Model suggest little evidence of overfitting, while its test performance demonstrates that alternative orbital and observational characteristics can still predict asteroid hazard classification effectively.
 
-As a result, the Full Model retained 15 predictors, while the Independent Model retained 14 predictors. The purpose of this comparison is to investigate whether asteroid hazard status can be predicted effectively using alternative characteristics, without relying directly on NASA's existing criteria.
+During feature selection, some model fits produced warnings that predicted probabilities were numerically close to zero or one, suggesting possible separation. This may result from strong associations between certain predictors and the target classification. Although this does not necessarily invalidate predictive performance, it means that individual regression coefficients should be interpreted with caution.
 
-Interestingly, relative velocity, Jupiter's Tisserand invariant, orbital period and mean anomaly were removed during backward feature selection for the Full Model but retained in the Independent Model. This suggests that these variables may provide more useful predictive information in the absence of NASA's defining criteria.
-
-Eccentricity, inclination, semi-major axis and miss distance were retained in both models, supporting their investigation during our exploratory data analysis. However, given the strong correlations between several orbital characteristics, their retention does not necessarily establish their individual importance.
-
-Both models were trained using the training dataset. Their performance was evaluated using ROC-AUC, with five-fold cross-validation used during feature selection.
-
-The cross-validation results for the Independent Model were relatively consistent across the five folds, with a mean ROC-AUC of 0.882. Its ROC-AUC on the training dataset was 0.884, suggesting consistent performance during cross-validation and training. Both models also performed well on the unseen testing dataset, with the Full Model and Independent Model achieving an AUROC of 0.988 and 0.877, respectively. The consistency between the training and testing results for the Independent Model suggests little evidence of overfitting. Despite excluding NASA's defining criteria, the Independent Model still performed well, suggesting that alternative orbital and observational characteristics are useful predictors of asteroid hazard classification.
-
-During feature selection, some models produced fitted probabilities numerically equal to zero or one, indicating possible separation. This may be due to predictors strongly associated with NASA's hazard classification criteria, allowing the model to distinguish between some hazardous and non-hazardous asteroids with near certainty. Although this does not necessarily invalidate the models' predictive performance, caution should be taken when interpreting individual regression coefficients.
 
 ## Conclusion
 
