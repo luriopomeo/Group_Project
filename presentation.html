@@ -37,6 +37,7 @@ class: center, middle, inverse, title-slide
 
 
 
+
 # Research question
 
 ## Which physical and orbital characteristics are the strongest indicators of potential hazard in near-Earth objects?
@@ -44,211 +45,250 @@ class: center, middle, inverse, title-slide
 .pull-left[
 **NASA's classification [3]**
 
-- MOID ≤ 0.05 AU.
-- Absolute magnitude (H) ≤ 22.
+- MOID ≤ 0.05 AU
+- Absolute magnitude (H) ≤ 22
 ]
 .pull-right[
 **Our investigation**
 
-- Reproduce existing hazard labels.
+- Reproduce existing hazard classifications.
 - Investigate alternative predictors without MOID, H or estimated diameter.
 ]
 
 ???
 
-We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between two orbital paths. Absolute magnitude describes intrinsic brightness and is associated with estimated diameter.
+We are predicting NASA's existing potentially hazardous classification, not actual collision probability. MOID refers to the minimum distance between the two orbital paths, while absolute magnitude measures intrinsic brightness and is related to estimated size.
 
 ---
 
 # Dataset and preparation
 
 .pull-left[
-- **25,869** observations with 44 variables in the source dataset [1].
-- **19,921** retained for Earth close-approach modelling.
+- **25,869 observations** and 44 variables [1].
+- **19,921 observations** after retaining first listed Earth approaches.
 - Shared 75% training / 25% testing split.
-- Response: potentially hazardous (TRUE/FALSE).
+- Binary response: potentially hazardous.
+
+**9.7% hazardous** in the unfiltered dataset. Accuracy alone can be misleading.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/hazard-distribution-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/proportion-hazardous-EDA-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
-
-Only **9.7%** of the full dataset is hazardous: accuracy alone is misleading, so we use **ROC-AUC**.
 
 ???
 
-The Earth filter uses the first listed close approach. H ≤ 22 is used only for selected EDA plots, not for modelling. The shared split uses seed 6767. ROC-AUC assesses discrimination across thresholds.
+We retained first listed approaches to Earth, which lets us examine relative velocity and miss distance for Earth. Filtering for H ≤ 22 in selected EDA raises the hazardous proportion to 24.4%. The modelling data are not restricted by this magnitude filter. We use ROC-AUC because a classifier labelling everything non-hazardous would already achieve 90.3% accuracy in the unfiltered data.
 
 ---
 
 # EDA: orbital characteristics
 
 .pull-left[
-&lt;img src="presentation_files/figure-html/eccentricity-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/eccentricity-eda-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Eccentricity:** higher hazardous median, but considerable overlap.
+**Eccentricity:** medians of 0.520 and 0.466, with considerable overlap.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/orbital-class-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/orbital-class-eda-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Orbital class:** Apollo and Aten show high hazardous proportions.
+**Orbital class:** Apollo and Aten have the highest hazardous proportions.
 ]
+
 
 ???
 
-Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, non-hazardous 0.499. The Atira sample is small, so interpret its rate cautiously. Neither plot establishes causation.
+Both plots are restricted to H ≤ 22. Eccentricity alone is insufficient because the distributions overlap. Apollo and Aten cross Earth's orbital path; the small Atira sample should be interpreted cautiously. These findings motivated the orbital geometry and feature-selected models.
 
 ---
 
 # EDA: Earth close approaches
 
 .pull-left[
-&lt;img src="presentation_files/figure-html/relative-velocity-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/relative-velocity-density-eda-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Relative velocity:** higher hazardous median, but overlapping distributions.
+**Relative velocity:** 17.21 vs 14.17 km/s (hazardous vs non-hazardous median).
 ]
-.pull-right[
-&lt;img src="presentation_files/figure-html/miss-distance-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Miss distance:** many hazardous objects pass farther away than 0.05 AU. Miss distance is not MOID.
+.pull-right[
+&lt;img src="presentation_files/figure-html/miss-distance-eda-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+
+**Miss distance:** not equivalent to MOID; many hazardous objects pass beyond 0.05 AU.
 ]
 
 ???
 
-Both plots use first listed Earth close approaches and H ≤ 22. Relative velocity medians: hazardous 17.21 km/s; non-hazardous 14.17 km/s. Miss distance measures separation at a particular encounter, whereas MOID measures minimum separation between orbital paths. The dashed line is a reference, not a hazard threshold for miss distance.
+We focus on Earth approaches and filter for H ≤ 22. Relative velocity is higher for hazardous asteroids, but the distributions overlap. Miss distance is the separation during one recorded close approach, unlike MOID, which describes separation between orbital paths. The dashed line is a reference distance, not a miss-distance hazard criterion.
 
 ---
 
 # How closely do the data follow NASA's criteria?
 
-Most observations follow the two NASA thresholds; a small number disagree [3].
-
 .pull-left[
-&lt;img src="presentation_files/figure-html/nasa-thresholds-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/NASA_hazard_assessment_criteria_visualisation-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/nasa-thresholds-zoom-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/zoomed-in-classification-plot-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
+
+**Finding:** The vast majority follow NASA's thresholds; a few observations disagree.
 
 ???
 
-Most hazardous observations satisfy both criteria. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and absolute magnitude as a benchmark, not treating them as novel predictors.
+The plots show the defining thresholds and the region around them. The few mismatches are not explained by our analysis. These variables are expected to be very predictive, so we use them as a benchmark for comparison.
 
 ---
 
 # NASA Benchmark Model
 
+
 .pull-left[
-Multiple logistic regression with two predictors:
+Multiple logistic regression using:
 
 - Minimum orbit intersection distance
 - Absolute magnitude
 
 ## 0.987 test ROC-AUC
 
-Benchmark for reproducing NASA's hazard classification.
+Training ROC-AUC: 0.987
+
+**Purpose:** benchmark for reproducing NASA's classification.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/nasa-criteria-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/nasa_criteria_model_roccurve-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
 ???
 
-ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations. The criteria directly define the target label, so strong discrimination is expected. All four model scores use the same complete testing observations.
+The benchmark uses the two variables directly involved in defining the response. Its high ROC-AUC is expected. ROC-AUC measures discrimination: how well the model ranks hazardous objects above non-hazardous objects, rather than accuracy at a single threshold.
 
 ---
 
 # Orbital Geometry Model
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .pull-left[
-Multiple logistic regression with four predictors:
+Multiple logistic regression using four predictors:
 
 - Orbital class
 - Eccentricity
 - Inclination
 - Semi-major axis
 
-## 0.767 test ROC-AUC
+**Test ROC-AUC: 0.767**
 
-**Finding:** Orbital geometry alone provides useful discriminatory information.
+Version 1 retained due to simplicity and marginally higher validation AUROC.
 ]
+
 .pull-right[
-&lt;img src="presentation_files/figure-html/orbital-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/unnamed-chunk-19-1.png" alt="" width="100%" /&gt;
+**Validation AUROC**
+
+**Validation AUROC**
+
+V1: 0.801 |
+V2: 0.799 |
+V3: 0.8
 ]
 
 ???
 
-Three orbital model versions were compared using validation data drawn from the training set. The report gives validation AUROCs of 0.801, 0.799 and 0.800. Adding or substituting perihelion distance did not improve performance. Version 1 was retained. The report also found that lowering the classification threshold from 0.50 to 0.10 substantially increased sensitivity at the cost of specificity, illustrating why accuracy alone is insufficient.
+Three versions were compared on validation data. Adding or substituting perihelion distance did not improve validation ROC-AUC, so the original four-predictor model was retained. At threshold 0.50, the report found 89.74% accuracy but only 1.00% sensitivity; lowering the threshold to 0.10 increased sensitivity to 68.46% at the cost of specificity. This demonstrates the practical limitations of accuracy for imbalanced data.
 
 ---
 
 # Full Model
 
-.pull-left[
-Backward feature selection using all 20 candidate predictors.
 
+
+
+
+
+
+.pull-left[
+**Backward feature selection**
+
+- 20 candidate predictors, including NASA's defining variables.
 - Five-fold cross-validation on training data.
-- Retained **15 predictors**.
-- CV ROC-AUC: **0.992**.
+- 15 predictors retained.
 
 ## 0.988 test ROC-AUC
 
-**Finding:** Additional predictors improve the benchmark's discrimination.
+**Finding:** Marginal improvement over the NASA benchmark.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/inclusive-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/display-full-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
 ???
 
-At each step, remove a predictor only if the mean five-fold cross-validation AUROC improves. Selection is performed on training data only. Selected predictors: eccentricity, inclination, semi major axis, miss distance, changed body, perihelion distance, aphelion distance, mean motion, ascending node longitude, perihelion argument, orbit uncertainty, observations used, absolute magnitude h, minimum orbit intersection, diameter. Fitted-probability warnings may indicate separation or extreme fitted values, so interpret regression coefficients cautiously. The difference in test AUROC compared with the benchmark is +0.000.
+At each step, the original algorithm removes a predictor only if doing so increases mean cross-validated ROC-AUC. Because the Full Model includes NASA's defining variables, its performance is expected to be very high. The gain compared with the benchmark is small. Some candidate models produced extreme fitted probabilities, which warrants caution when interpreting individual coefficients.
 
 ---
 
 # Independent Model
 
 .pull-left[
-Exclude MOID, absolute magnitude and estimated diameter before feature selection.
+**Exclude MOID, absolute magnitude and estimated diameter before selection.**
 
-- 17 initial predictors; **14 retained**.
-- CV ROC-AUC: **0.882**.
+- 17 candidate predictors → 14 retained.
+- Five-fold CV ROC-AUC: 0.882.
 
 ## 0.877 test ROC-AUC
 
-Relative velocity retained only in the Independent Model.
-
-Orbit uncertainty: z = -28.46.
+**Finding:** Useful prediction without the defining variables.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/independent-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/display-independent-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
 ???
 
-Selected predictors: eccentricity, inclination, semi major axis, miss distance, relative velocity, jupiter tisserand invariant, changed body, orbital period, perihelion distance, aphelion distance, mean motion, mean anomaly, orbit uncertainty, observations used. The report gives a cross-validated AUROC of 0.882 and a testing AUROC of 0.877. A negative orbit uncertainty coefficient may reflect more intensive observations of potentially hazardous objects; this is a hypothesis, not evidence of causality. A large absolute z-statistic indicates evidence against a zero coefficient rather than necessarily identifying the most important predictor.
+The report found that relative velocity was retained in the Independent Model but not the Full Model. Orbit uncertainty had the largest absolute z-value in the reported Independent Model (−28.46), which may reflect greater observational attention to potentially hazardous asteroids. This is a possible explanation rather than a causal finding. The report's CV and testing ROC-AUC were similar, suggesting little evidence of overfitting.
 
 ---
 
-# Conclusion: comparing the four models
+# Conclusion: comparing the models
 
 .pull-left[
-**Test ROC-AUC (common test rows)**
+**Test ROC-AUC**
 
-- NASA Benchmark: **0.987**
-- Orbital Geometry: **0.767**
-- Full Model: **0.988**
-- Independent Model: **0.877**
+| Model | AUROC |
+|:--|--:|
+| NASA Benchmark | 0.987 |
+| Orbital Geometry | 0.767 |
+| Full | 0.988 |
+| Independent | 0.877 |
 
-**Finding:** Alternative orbital and observational characteristics provide useful predictive information.
+**Alternative characteristics provide useful predictive information.**
 
-**Limitation:** Correlated predictors complicate individual interpretation.
+Multicollinearity limits interpretation of individual predictors.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/combined-model-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/display-combined-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
 ???
 
-All four models are evaluated on 4,981 common testing observations. Shared EDA predictors retained: eccentricity, inclination, semi major axis, miss distance. The Independent Model demonstrates useful discrimination even without the defining variables. Orbital geometry alone is informative but less comprehensive. Multicollinearity and observational biases limit interpretation. Predictive associations are not causal, and these models classify existing hazard labels rather than estimating collision probability. They are not a replacement for NASA's hazard criteria.
+The Full Model marginally improves on the NASA benchmark. More importantly, the Independent Model shows that orbital and observational variables can predict the existing hazard labels without NASA's defining criteria. Eccentricity, inclination, semi-major axis and miss distance were retained in both feature-selected models according to the report. Correlations between predictors, possible separation and observational bias limit interpretation. The curves use the original report predictions: verify that the original joins have not duplicated test rows before describing the evaluation as an identical set of observations. These models predict the existing hazard label, not impact probability.
 
 ---
 
@@ -260,13 +300,18 @@ All four models are evaluated on 4,981 common testing observations. Shared EDA p
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-Figures and model results are generated from our project data and analysis.
+**Thank you — questions?**
+
+???
+
+Thank you for listening. We are happy to answer questions about the data, the modelling approach and our findings.
     </textarea>
 <style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
 <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
 <script>var slideshow = remark.create({
   "ratio": "16:9",
   "highlightStyle": "github",
+  "highlightLines": true,
   "countIncrementalSlides": false
 });
 if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
@@ -346,7 +391,24 @@ if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
       links[i].target = '_blank';
     }
   }
-})();</script>
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
 
 <script>
 slideshow._releaseMath = function(el) {
