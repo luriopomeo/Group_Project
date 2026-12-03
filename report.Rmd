@@ -81,7 +81,7 @@ variable_reference <-  tribble(
 )
 
 
-near_earth_object_for_earth <- neo_dur_df |> 
+neo_earth <- neo_dur_df |> 
   select(-orbiting_body1, -orbiting_body2, -orbiting_body3,
          -relative_velocity1,-relative_velocity2,-relative_velocity3,
          -miss_distance_kilometers1, -miss_distance_kilometers2, -miss_distance_kilometers3) |> 
@@ -89,7 +89,7 @@ near_earth_object_for_earth <- neo_dur_df |>
 
 ## Training / Testing split:
 set.seed(6767)
-neo_split <- initial_split(near_earth_object_for_earth)
+neo_split <- initial_split(neo_earth)
 neofe_train <- training(neo_split)
 neofe_test <- testing(neo_split)
 ```
@@ -146,7 +146,7 @@ The following scatter plot illustrates the relationship between these two variab
 ```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
 minimum_orbit_intersection_threshold <- 0.05
 absolute_magnitude_threshold <- 22
-ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous)) +
+ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous)) +
   geom_point(alpha = 0.2, size = 0.3) +
   facet_wrap(~is_hazardous) +
   geom_vline(xintercept = minimum_orbit_intersection_threshold, linetype = "dashed") +
@@ -170,7 +170,7 @@ ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_mag
 Almost all potentially hazardous asteroids (PHAs) in our dataset fall within the bottom-left quadrant defined by these thresholds, where both MOID and absolute magnitude are below their respective limits. Conversely, the vast majority of non-hazardous NEOs lie outside this region. 
 
 ```{r zoomed-in-classification-plot, echo=FALSE}
-ggplot(near_earth_object_for_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
+ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
   geom_point(aes(
     alpha = ifelse(
       (minimum_orbit_intersection < 0.05 &
@@ -350,7 +350,7 @@ However, as shown in the table, the sample size for Atira, is considerably small
 Miss distance and relative velocity describe individual close-approach events rather than overall orbital characteristics. We will focus specifically on close approaches with Earth, as this is the planet for which we are investigating potential hazard. We hypothesised that potentially hazardous asteroids would exhibit a different distribution of relative velocities due to differences in orbital geometry.
 
 ```{r relative-velocity-density-eda, echo=FALSE}
-near_earth_object_for_earth %>%
+neo_earth %>%
   filter(absolute_magnitude_h <= 22) %>%
   ggplot(
     mapping = aes(
@@ -373,7 +373,7 @@ near_earth_object_for_earth %>%
 ```
 
 ```{r relative-velocity-summary-eda, echo=FALSE}
-near_earth_object_for_earth |>
+neo_earth |>
   filter(absolute_magnitude_h <= 22) |>
   group_by(is_hazardous) |>
   summarise(
@@ -396,7 +396,7 @@ Potentially hazardous asteroids have a higher median relative velocity of 17.21 
 
 
 ```{r miss-distance-eda, echo=FALSE}
-near_earth_object_for_earth %>%
+neo_earth %>%
   filter(absolute_magnitude_h <= 22) %>%
   ggplot(
     mapping = aes(
