@@ -93,18 +93,7 @@ neofe_train <- training(neo_split)
 neofe_test <- testing(neo_split)
 ```
 
-
-## Research Question
-
-Monitoring Near-Earth Objects (NEOs) is critical for planetary defense and assessing potential impact risks to Earth. Our project is investigating what orbital and physical characteristics of an asteroid defined as an NEO could make it potentially hazardous. NASA already has a strict, predefined definition for what makes an asteroid potentially hazardous to Earth – an NEO must satisfy both the criteria: having an absolute magnitude of 22 or less, and the minimum orbit intersection distance (MOID) with Earth being 0.05 AU or less. We want to produce and compare logistic regression models; those that aim to replicate NASA's definitions, including the variables MOID, absolute magnitude and estimated diameter, and those which exclude these variables, so they don't mathematically dominate the model and let us investigate which underlying orbital and kinematic features are the strongest predictors of potential hazard classification.
-
-## Data
-
-We chose to use the NASA, Near-Earth Object (NEO) Dataset [1]. 
-
-The dataset contains 25,869 observations and 44 variables. Each observation contains the physical characteristics of an asteroid and the orbital characteristics determined from many astronomical observations, as well as information on up to four recorded close approaches. As the basis of our investigation, we used the is_hazardous variable which is either true or false for if it satisfies NASA's classification of whether an asteroid is potentially hazardous or not.  
-  
-# ALTERNATIVE INTRODUCTION
+ 
 ## Research Question
 Monitoring near-Earth objects (NEOs) is essential for assessing potential Earth impact risks.
 The aim of this project is to investigate which orbital and physical characteristics of a NEO could make it potentially hazardous. To this end, we develop several logistic regression models to predict NASA's hazard classifications using different combinations of these characteristics. By comparing their predictive performance, we aim to identify the characteristics that are most informative in determining a NEO's hazard status.
@@ -352,6 +341,79 @@ neo_dur_df |>
 ```
 
 However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
+
+```{r}
+# Eccentricity
+
+neo_train <- neofe_train
+neo_test <- neofe_test
+
+ggplot(neo_train, aes(
+  x = as.factor(is_hazardous),
+  y = eccentricity,
+  fill = as.factor(is_hazardous)
+)) +
+  geom_boxplot() +
+  scale_fill_manual(
+    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
+  ) +
+  labs(
+    title = "Eccentricity by hazard classification",
+    x = "Potentially hazardous",
+    y = "Eccentricity"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+# Inclination
+
+ggplot(neo_train, aes(
+  x = as.factor(is_hazardous),
+  y = inclination,
+  fill = as.factor(is_hazardous)
+)) +
+  geom_boxplot() +
+  scale_fill_manual(
+    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
+  ) +
+  labs(
+    title = "Inclination by hazard classification",
+    x = "Potentially hazardous",
+    y = "Inclination (degrees)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+# Semi-major axis
+
+ggplot(neo_train, aes(
+  x = as.factor(is_hazardous),
+  y = semi_major_axis,
+  fill = as.factor(is_hazardous)
+)) +
+  geom_boxplot() +
+  scale_fill_manual(
+    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
+  ) +
+  labs(
+    title = "Semi-major axis by hazard classification",
+    x = "Potentially hazardous",
+    y = "Semi-major axis (AU)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+neofe_train %>%
+  group_by(is_hazardous) %>%
+  summarise(
+    median_axis = median(semi_major_axis, na.rm = TRUE),
+    median_inclination = median(inclination, na.rm = TRUE)
+  )
+```
+Potentially hazardous asteroids show larger median semi-major axes, 1.70 AU compared with 1.42 AU, and higher median inclinations 11.54 degrees compared with 8.99 degrees. However, overlap between the distributions suggests that neither characteristic reliably separates hazardous from non-hazardous asteroids. This supports investigating their combined predictive ability through multiple logistic regression.
 
 #### Relative velocity and miss distance
 
@@ -1425,6 +1487,10 @@ Both models were trained using the training dataset. Their performance was evalu
 The cross-validation results for the Independent Model were relatively consistent across the five folds, with a mean ROC-AUC of 0.882. Its ROC-AUC on the training dataset was 0.884, suggesting consistent performance during cross-validation and training. Both models also performed well on the unseen testing dataset, with the Full Model and Independent Model achieving an AUROC of 0.988 and 0.877, respectively. The consistency between the training and testing results for the Independent Model suggests little evidence of overfitting. Despite excluding NASA's defining criteria, the Independent Model still performed well, suggesting that alternative orbital and observational characteristics are useful predictors of asteroid hazard classification.
 
 During feature selection, some models produced fitted probabilities numerically equal to zero or one, indicating possible separation. This may be due to predictors strongly associated with NASA's hazard classification criteria, allowing the model to distinguish between some hazardous and non-hazardous asteroids with near certainty. Although this does not necessarily invalidate the models' predictive performance, caution should be taken when interpreting individual regression coefficients.
+###Most Important Predictors
+
+Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter’s Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable. - probs wont include tbf already talked about in conclusion
+
 
 ## Conclusion
 
