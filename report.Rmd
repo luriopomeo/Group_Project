@@ -1426,17 +1426,17 @@ The cross-validation results for the Independent Model were relatively consisten
 
 During feature selection, some models produced fitted probabilities numerically equal to zero or one, indicating possible separation. This may be due to predictors strongly associated with NASA's hazard classification criteria, allowing the model to distinguish between some hazardous and non-hazardous asteroids with near certainty. Although this does not necessarily invalidate the models' predictive performance, caution should be taken when interpreting individual regression coefficients.
 
-## Most Important Predictors
-
-*Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter's Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable.* - probs wont include tbf already talked about in conclusion
-
-##Conclusion
+## Conclusion
 
 We can conclude that statistics, not included in NASA's own hazard criteria, can help determine whether an NEO is potentially hazardous. The full NASA hazard criteria model achieved a slightly higher AUROC than our NASA benchmark, suggesting that additional predictors can offer slight improvement when the defining criteria are already known. More significantly, the Independent Model achieved a testing AUROC of 0.877, despite excluding MOID, absolute magnitude and estimated diameter - the specific variables included in the NASA criterion. This suggests that alternative orbital and observational characteristics collectively could help determine whether an asteroid is potentially hazardous when the criteria variables cannot be found.
 
 The results of our backward feature selection supported several findings from our exploratory data analysis, with eccentricity, inclination, semi-major axis and miss distance being retained in both models. Relative velocity was also retained when NASA's criteria were excluded, suggesting it may provide useful additional predictive information. However, its contribution may have been overshadowed by the strong predictive power of MOID and absolute magnitude when these variables were included. Interestingly, orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to potentially hazardous asteroids receiving greater observational attention, allowing their orbital trajectories to be determined more accurately.
 
+# Limitations
+
 All four models were evaluated using the same testing observations to ensure a fair comparison of predictive performance.
+
+Correlations between predictors may influence their estimated regression coefficients, making it difficult to establish the independent predictive importance of each variable.
 
 ## References
 
