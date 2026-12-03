@@ -1487,6 +1487,10 @@ Both models were trained using the training dataset. Their performance was evalu
 The cross-validation results for the Independent Model were relatively consistent across the five folds, with a mean ROC-AUC of 0.882. Its ROC-AUC on the training dataset was 0.884, suggesting consistent performance during cross-validation and training. Both models also performed well on the unseen testing dataset, with the Full Model and Independent Model achieving an AUROC of 0.988 and 0.877, respectively. The consistency between the training and testing results for the Independent Model suggests little evidence of overfitting. Despite excluding NASA's defining criteria, the Independent Model still performed well, suggesting that alternative orbital and observational characteristics are useful predictors of asteroid hazard classification.
 
 During feature selection, some models produced fitted probabilities numerically equal to zero or one, indicating possible separation. This may be due to predictors strongly associated with NASA's hazard classification criteria, allowing the model to distinguish between some hazardous and non-hazardous asteroids with near certainty. Although this does not necessarily invalidate the models' predictive performance, caution should be taken when interpreting individual regression coefficients.
+###Most Important Predictors
+
+Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter’s Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable. - probs wont include tbf already talked about in conclusion
+
 
 ## Conclusion
 
