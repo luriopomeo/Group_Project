@@ -1342,7 +1342,6 @@ repeat {
 
   best <- max(scores)
 }
-best
 selected_vars <- setdiff(vars, dropped)
 
 independent_model <- glm(
