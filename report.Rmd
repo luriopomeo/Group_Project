@@ -20,7 +20,6 @@ library(tidymodels)
 
 
 ```{r load-data, include=FALSE}
-nearest_earth_objects <- read_csv("data/nearest-earth-objects(1910-2024).csv")
 neo_dur_df <- read_csv("data/neo_dur_df.csv") |> 
   mutate(is_potentially_hazardous_asteroid =
            as.factor(is_potentially_hazardous_asteroid)) |> 
@@ -164,7 +163,7 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
       "TRUE" = "firebrick"
     )
   ) +
-  theme_bw()
+  theme_minimal()
 ```
   
 Almost all potentially hazardous asteroids (PHAs) in our dataset fall within the bottom-left quadrant defined by these thresholds, where both MOID and absolute magnitude are below their respective limits. Conversely, the vast majority of non-hazardous NEOs lie outside this region. 
@@ -199,7 +198,7 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
       "TRUE" = "firebrick"
     )
   ) +
-  theme_bw()
+  theme_minimal()
 ```
   
 The zoomed-in plot demonstrates how well NASA's classification thresholds separate hazardous from non-hazardous NEOs. This suggests that MOID and absolute magnitude are highly informative predictors of hazard status.  
