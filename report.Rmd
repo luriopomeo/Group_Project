@@ -1193,11 +1193,10 @@ repeat {
   best1 <- max(scores)
 }
 
-dropped1
 
 selected_vars1 <- setdiff(vars, dropped1)
 
-selected_vars1
+
 
 
 
@@ -1280,7 +1279,7 @@ repeat {
 }
 best
 selected_vars <- setdiff(vars, dropped)
-selected_vars
+
 ```
 
 
