@@ -1264,7 +1264,7 @@ full_model1 <- glm(
   family = binomial
 )
 
-full_model1
+tidy(full_model1)
 ```
 
 *The Independent Model excludes estimated diameter, minimum orbit intersection distance and absolute magnitude before performing backward feature selection.*
@@ -1351,7 +1351,7 @@ independent_model <- glm(
   family = binomial
 )
 
-independent_model 
+tidy(independent_model)
 ```
 
 
