@@ -1258,10 +1258,13 @@ repeat {
 
 selected_vars1 <- setdiff(vars, dropped1)
 
+full_model1 <- glm(
+  reformulate(selected_vars1, response = "is_hazardous"),
+  data = asteroids_model,
+  family = binomial
+)
 
-
-
-
+full_model1
 ```
 
 *The Independent Model excludes estimated diameter, minimum orbit intersection distance and absolute magnitude before performing backward feature selection.*
@@ -1342,27 +1345,20 @@ repeat {
 best
 selected_vars <- setdiff(vars, dropped)
 
-```
-
-
-```{r, echo=FALSE, warning=FALSE,message=FALSE}
-
-# 1. Create both models
-
-full_model1 <- glm(
-  reformulate(selected_vars1, response = "is_hazardous"),
-  data = asteroids_model,
-  family = binomial
-)
-
 independent_model <- glm(
   reformulate(selected_vars, response = "is_hazardous"),
   data = asteroids_model,
   family = binomial
 )
 
+independent_model 
+```
 
-# 2. Prepare test data
+
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
+
+
+# 1. Prepare test data
 
 neofe_test <- neofe_test %>%
   mutate(
@@ -1377,7 +1373,7 @@ neofe_test <- neofe_test %>%
   )
 
 
-# 3. Generate predictions
+# 2. Generate predictions
 
 pred_full <- predict(
   full_model1,
@@ -1392,7 +1388,7 @@ pred_independent <- predict(
 )
 
 
-# 4. Add predictions to test data
+# 3. Add predictions to test data
 
 neofe_test <- neofe_test %>%
   mutate(
@@ -1401,7 +1397,7 @@ neofe_test <- neofe_test %>%
   )
 
 
-# 5. Calculate ROC curves
+# 4. Calculate ROC curves
 
 roc_full <- roc_curve(
   neofe_test,
@@ -1418,7 +1414,7 @@ roc_independent <- roc_curve(
 )
 
 
-# 6. Plot both ROC curves together
+# 5. Plot both ROC curves together
 
 roc_comparison <- bind_rows(
   roc_full %>% mutate(model = "Full model"),
@@ -1448,7 +1444,7 @@ ggplot(
   theme_minimal()
 
 
-# 7. Calculate AUC for both models
+# 6. Calculate AUC for both models
 
 auc_full <- roc_auc(
   neofe_test,
