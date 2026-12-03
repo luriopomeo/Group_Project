@@ -502,7 +502,7 @@ neo_train %>%
     semi_major_axis) %>%
   cor()
 ```
-Eccentricity and semi-major axis show a relatively strong positively strong correlation, r = 0.663, this makes it difficult to understand their individual effects on classification of being a hazardous asteroid. Inclination shows negligible linear correlation with both eccentricity and the semi major axis (r=0.044, r=0.002). I will retain all three predictors as they describe distinct physical characteristics of the asteroids orbits.
+Eccentricity and semi-major axis show a relatively strong positively strong correlation, r = 0.660, this makes it difficult to understand their individual effects on classification of being a hazardous asteroid. Inclination shows negligible linear correlation with both eccentricity and the semi major axis (r=0.041, r=0.0016). I will retain all three predictors as they describe distinct physical characteristics of the asteroids orbits.
 
 ```{r, include = FALSE}
 #Visualise eccentricity and semi-major axis
