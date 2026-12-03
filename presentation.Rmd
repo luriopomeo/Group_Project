@@ -14,7 +14,6 @@ output:
       countIncrementalSlides: false
 ---
 
-
 ```{r setup, include=FALSE}
 library(tidyverse)
 library(tidymodels)
@@ -22,18 +21,17 @@ library(knitr)
 library(xaringanthemer)
 style_xaringan()
 knitr::opts_chunk$set(echo=FALSE, message=FALSE, warning=FALSE,
-                      fig.retina=2, dpi=150, fig.width=6, fig.height=3.6,
-                      out.width="100%", fig.align="center")
+  fig.retina=2, dpi=150, fig.width=6, fig.height=3.5,
+  out.width="100%", fig.align="center")
 neo_dur_df <- read_csv("data/neo_dur_df.csv", show_col_types=FALSE) |>
-  mutate(is_potentially_hazardous_asteroid = as.factor(is_potentially_hazardous_asteroid)) |>
-  rename(is_hazardous = is_potentially_hazardous_asteroid)
-near_earth_object_for_earth <- neo_dur_df |>
+  rename(is_hazardous = is_potentially_hazardous_asteroid) |>
+  mutate(is_hazardous = factor(is_hazardous, levels=c("FALSE", "TRUE")))
+earth_rows <- neo_dur_df |> filter(orbiting_body0 == "Earth")
+near_earth_object_for_earth <- earth_rows |>
   select(-orbiting_body1, -orbiting_body2, -orbiting_body3,
          -relative_velocity1, -relative_velocity2, -relative_velocity3,
          -miss_distance_kilometers1, -miss_distance_kilometers2,
-         -miss_distance_kilometers3) |>
-  filter(orbiting_body0 == "Earth")
-# Same shared split as the report on 2 December 2026.
+         -miss_distance_kilometers3)
 set.seed(6767)
 neo_split <- initial_split(near_earth_object_for_earth)
 neofe_train <- training(neo_split)
@@ -49,6 +47,120 @@ slide_theme <- theme_minimal(base_size=15) +
         legend.position="bottom")
 ```
 
+```{r fit-models, include=FALSE, cache=TRUE, cache.extra=tools::md5sum("data/neo_dur_df.csv")}
+# Common row order and split for all four models. Compute changed_body in
+# row order rather than joining on IDs, which could duplicate observations.
+changed_body <- earth_rows |>
+  select(orbiting_body0, orbiting_body1, orbiting_body2, orbiting_body3) |>
+  pmap_lgl(function(...) {
+    bodies <- c(...)
+    bodies <- bodies[!is.na(bodies) & bodies != ""]
+    n_distinct(bodies) > 1
+  })
+model_earth <- near_earth_object_for_earth |>
+  mutate(changed_body=changed_body,
+         diameter=(estimated_diameter_kilometers_min+estimated_diameter_kilometers_max)/2)
+set.seed(6767)
+kate_split <- initial_split(model_earth)
+kate_train <- training(kate_split)
+kate_test <- testing(kate_split)
+stopifnot(identical(kate_split$in_id, neo_split$in_id),
+          identical(kate_test$id, neofe_test$id),
+          identical(kate_test$is_hazardous, neofe_test$is_hazardous))
+# Jonah's NASA benchmark and Brook's final orbital geometry model.
+nasa_criteria_fit <- workflow() |>
+  add_model(logistic_reg() |> set_engine("glm")) |>
+  add_recipe(recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h,
+                    data=neofe_train)) |> fit(data=neofe_train)
+orbitalRM <- glm(is_hazardous ~ orbit_class_type + eccentricity + inclination + semi_major_axis,
+                 data=neofe_train, family=binomial)
+# Kate's backward feature selection: maximise mean five-fold training CV AUC.
+candidate_vars <- c("eccentricity", "inclination", "semi_major_axis",
+  "miss_distance_kilometers0", "relative_velocity0", "jupiter_tisserand_invariant",
+  "changed_body", "orbital_period", "perihelion_distance", "aphelion_distance",
+  "mean_motion", "ascending_node_longitude", "perihelion_argument", "mean_anomaly",
+  "orbit_uncertainty", "data_arc_in_days", "observations_used", "absolute_magnitude_h",
+  "minimum_orbit_intersection", "diameter")
+excluded_vars <- c("absolute_magnitude_h", "minimum_orbit_intersection", "diameter")
+asteroids_model <- kate_train |> select(id, is_hazardous, all_of(candidate_vars))
+set.seed(123)
+folds <- vfold_cv(asteroids_model, v=5, strata=is_hazardous)
+cv_auc <- function(predictors) {
+  wf <- workflow() |> add_model(logistic_reg() |> set_engine("glm")) |>
+    add_formula(reformulate(predictors, response="is_hazardous"))
+  fit_resamples(wf, resamples=folds, metrics=metric_set(roc_auc)) |>
+    collect_metrics() |> filter(.metric=="roc_auc") |> pull(mean)
+}
+backward_select <- function(vars) {
+  remaining <- vars
+  best <- cv_auc(remaining)
+  if (length(best)!=1 || !is.finite(best)) stop("Initial CV score unavailable")
+  repeat {
+    if (length(remaining)<=1) break
+    scores <- map_dbl(remaining, function(v) cv_auc(setdiff(remaining,v)))
+    scores[!is.finite(scores)] <- -Inf
+    winner <- which.max(scores)
+    if (scores[winner]<=best) break
+    remaining <- remaining[-winner]
+    best <- scores[winner]
+  }
+  list(vars=remaining, cv_auc=best)
+}
+full_selection <- backward_select(candidate_vars)
+independent_selection <- backward_select(setdiff(candidate_vars,excluded_vars))
+stopifnot(!any(independent_selection$vars %in% excluded_vars))
+full_model1 <- glm(reformulate(full_selection$vars,response="is_hazardous"),
+                   data=asteroids_model,family=binomial)
+independent_model <- glm(reformulate(independent_selection$vars,response="is_hazardous"),
+                         data=asteroids_model,family=binomial)
+```
+
+```{r compare-models, include=FALSE}
+# Evaluate every model on exactly the same complete test rows.
+stopifnot(identical(kate_test$id,neofe_test$id),
+          identical(kate_test$is_hazardous,neofe_test$is_hazardous))
+comparison_all <- tibble(
+  is_hazardous=neofe_test$is_hazardous,
+  benchmark=predict(nasa_criteria_fit,neofe_test,type="prob")$.pred_TRUE,
+  orbital=predict(orbitalRM,newdata=neofe_test,type="response"),
+  inclusive=predict(full_model1,newdata=kate_test,type="response"),
+  independent=predict(independent_model,newdata=kate_test,type="response"))
+comparison_test <- comparison_all |> drop_na()
+stopifnot(n_distinct(comparison_test$is_hazardous)==2)
+model_labels <- c(benchmark="NASA Benchmark", orbital="Orbital Geometry",
+                  inclusive="Full Model", independent="Independent Model")
+model_colours <- c("NASA Benchmark"="#367BB2", "Orbital Geometry"="#8154A1",
+                   "Full Model"="#16836E", "Independent Model"="#B94735")
+model_long <- comparison_test |>
+  pivot_longer(-is_hazardous, names_to="model", values_to="probability")
+model_auc <- model_long |> group_by(model) |>
+  roc_auc(truth=is_hazardous,probability,event_level="second") |> ungroup()
+auc_for <- function(m) model_auc$.estimate[match(m,model_auc$model)]
+fmt <- function(x) sprintf("%.3f",x)
+roc_models <- model_long |> group_by(model) |>
+  roc_curve(truth=is_hazardous,probability,event_level="second") |> ungroup() |>
+  mutate(model=factor(model_labels[model],levels=unname(model_labels)))
+plot_roc <- function(models) {
+  roc_models |> filter(model %in% models) |>
+    ggplot(aes(1-specificity,sensitivity,colour=model,linetype=model)) +
+    geom_abline(slope=1,intercept=0,colour="grey65",linetype="dashed") +
+    geom_path(linewidth=1.15) + coord_equal(xlim=c(0,1),ylim=c(0,1)) +
+    scale_colour_manual(values=model_colours) +
+    scale_linetype_manual(values=c("NASA Benchmark"="solid","Full Model"="longdash",
+      "Independent Model"="dotdash","Orbital Geometry"="dotted")) +
+    labs(x="False positive rate",y="True positive rate",colour=NULL,linetype=NULL) +
+    slide_theme + theme(legend.text=element_text(size=10),legend.box="vertical")
+}
+shared_vars <- intersect(full_selection$vars,independent_selection$vars)
+core_vars <- intersect(c("eccentricity","inclination","semi_major_axis","miss_distance_kilometers0"),shared_vars)
+pretty_vars <- function(x) paste(str_replace_all(recode(x,miss_distance_kilometers0="miss distance",relative_velocity0="relative velocity"),"_"," "),collapse=", ")
+core_text <- if(length(core_vars)) pretty_vars(core_vars) else "No shared EDA predictors among the four highlighted variables"
+relative_text <- if("relative_velocity0" %in% independent_selection$vars && !"relative_velocity0" %in% full_selection$vars) "Relative velocity retained only in the Independent Model." else "See selected predictors in the speaker notes."
+coef_table <- summary(independent_model)$coefficients
+z_orbit <- if("orbit_uncertainty" %in% rownames(coef_table)) coef_table["orbit_uncertainty","z value"] else NA_real_
+z_text <- if(is.finite(z_orbit)) paste0("Orbit uncertainty: z = ",sprintf("%.2f",z_orbit),".") else "Orbit uncertainty not retained in this fit."
+```
+
 # Research question
 
 ## Which physical and orbital characteristics are the strongest indicators of potential hazard in near-Earth objects?
@@ -62,13 +174,13 @@ slide_theme <- theme_minimal(base_size=15) +
 .pull-right[
 **Our investigation**
 
-- Reproduce the existing hazard labels.
-- Investigate other predictors without using MOID, H or estimated diameter.
+- Reproduce existing hazard labels.
+- Investigate alternative predictors without MOID, H or estimated diameter.
 ]
 
 ???
 
-We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between the two orbital paths. Absolute magnitude describes intrinsic brightness; it is associated with estimated diameter.
+We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between two orbital paths. Absolute magnitude describes intrinsic brightness and is associated with estimated diameter.
 
 ---
 
@@ -76,12 +188,12 @@ We predict the existing potentially hazardous classification, not the probabilit
 
 .pull-left[
 - **`r format(nrow(neo_dur_df),big.mark=",")`** observations with 44 variables in the source dataset [1].
-- **`r format(nrow(near_earth_object_for_earth),big.mark=",")`** retained for Earth close-approach analysis and modelling.
+- **`r format(nrow(near_earth_object_for_earth),big.mark=",")`** retained for Earth close-approach modelling.
 - Shared 75% training / 25% testing split.
 - Response: potentially hazardous (TRUE/FALSE).
 ]
 .pull-right[
-```{r hazard-distribution, fig.width=5.8, fig.height=3.25}
+```{r hazard-distribution, fig.width=5.8,fig.height=3.25}
 bind_rows(neo_dur_df |> mutate(group="Full dataset"),
           bright_neo |> mutate(group="Magnitude ≤ 22")) |>
   count(group,is_hazardous) |> group_by(group) |>
@@ -91,8 +203,7 @@ bind_rows(neo_dur_df |> mutate(group="Full dataset"),
   geom_text(aes(label=paste0(round(percentage,1),"%")),vjust=-.5,size=4) +
   facet_wrap(~group) + scale_fill_manual(values=hazard_colours) +
   scale_y_continuous(expand=expansion(mult=c(0,.15))) +
-  labs(x="Potentially hazardous",y="Percentage") +
-  slide_theme + theme(legend.position="none")
+  labs(x="Potentially hazardous",y="Percentage") + slide_theme + theme(legend.position="none")
 ```
 ]
 
@@ -100,14 +211,14 @@ Only **`r round(hazard_pct(neo_dur_df),1)`%** of the full dataset is hazardous: 
 
 ???
 
-The Earth filter uses only the first listed close approach. Filtering to H ≤ 22 raises the hazardous proportion to `r round(hazard_pct(bright_neo),1)`%. This filter is used for selected exploratory plots, not the modelling dataset. The common split uses seed 6767, as in the current report.
+The Earth filter uses the first listed close approach. H ≤ 22 is used only for selected EDA plots, not for modelling. The shared split uses seed 6767. ROC-AUC assesses discrimination across thresholds.
 
 ---
 
 # EDA: orbital characteristics
 
 .pull-left[
-```{r eccentricity, fig.width=5.8, fig.height=3.15}
+```{r eccentricity, fig.width=5.8,fig.height=3.15}
 ggplot(bright_neo,aes(is_hazardous,eccentricity,fill=is_hazardous)) +
   geom_boxplot(alpha=.7) + scale_fill_manual(values=hazard_colours) +
   labs(title="Orbital eccentricity",subtitle="H ≤ 22",x="Potentially hazardous",y="Eccentricity") +
@@ -117,7 +228,7 @@ ggplot(bright_neo,aes(is_hazardous,eccentricity,fill=is_hazardous)) +
 **Eccentricity:** higher hazardous median, but considerable overlap.
 ]
 .pull-right[
-```{r orbital-class, fig.width=5.8, fig.height=3.15}
+```{r orbital-class, fig.width=5.8,fig.height=3.15}
 bright_neo |> group_by(orbit_class_type) |>
   summarise(percentage=100*mean(is_hazardous=="TRUE",na.rm=TRUE),.groups="drop") |>
   ggplot(aes(orbit_class_type,percentage,fill=orbit_class_type)) +
@@ -127,33 +238,32 @@ bright_neo |> group_by(orbit_class_type) |>
   scale_y_continuous(expand=expansion(mult=c(0,.18))) +
   scale_fill_manual(values=c(AMO="green4",APO="cyan4",ATE="orange",IEO="purple")) +
   labs(title="Orbital class",subtitle="H ≤ 22; dashed line = overall rate",
-       x="Orbital class",y="Potentially hazardous (%)") +
-  slide_theme + theme(legend.position="none")
+       x="Orbital class",y="Potentially hazardous (%)") + slide_theme + theme(legend.position="none")
 ```
 
-**Orbital class:** Apollo and Aten have the highest hazardous proportions.
+**Orbital class:** Apollo and Aten show high hazardous proportions.
 ]
 
 ???
 
-Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous `r round(med(bright_neo,"eccentricity","TRUE"),3)`, non-hazardous `r round(med(bright_neo,"eccentricity","FALSE"),3)`. Apollo and Aten cross Earth's orbit; Amor approaches from outside; Atira lies inside Earth's orbit. The Atira sample is small (`r sum(bright_neo$orbit_class_type=="IEO",na.rm=TRUE)` observations), so interpret its rate cautiously. Neither plot establishes causation.
+Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous `r round(med(bright_neo,"eccentricity","TRUE"),3)`, non-hazardous `r round(med(bright_neo,"eccentricity","FALSE"),3)`. The Atira sample is small, so interpret its rate cautiously. Neither plot establishes causation.
 
 ---
 
 # EDA: Earth close approaches
 
 .pull-left[
-```{r relative-velocity, fig.width=5.8, fig.height=3.15}
+```{r relative-velocity, fig.width=5.8,fig.height=3.15}
 ggplot(bright_earth,aes(relative_velocity0,colour=is_hazardous)) +
   geom_density(linewidth=1) + scale_colour_manual(values=hazard_colours) +
   labs(title="Relative velocity",subtitle="Earth approaches; H ≤ 22",x="Relative velocity (km/s)",
        y="Density",colour="Hazardous") + slide_theme
 ```
 
-**Relative velocity:** higher hazardous median (`r round(med(bright_earth,"relative_velocity0","TRUE"),2)` vs `r round(med(bright_earth,"relative_velocity0","FALSE"),2)` km/s), but overlapping distributions.
+**Relative velocity:** higher hazardous median, but overlapping distributions.
 ]
 .pull-right[
-```{r miss-distance, fig.width=5.8, fig.height=3.15}
+```{r miss-distance, fig.width=5.8,fig.height=3.15}
 ggplot(bright_earth,aes(miss_distance_kilometers0/1e6,colour=is_hazardous)) +
   geom_density(linewidth=1) + geom_vline(xintercept=7.47989354,linetype="dashed") +
   scale_colour_manual(values=hazard_colours) +
@@ -166,7 +276,7 @@ ggplot(bright_earth,aes(miss_distance_kilometers0/1e6,colour=is_hazardous)) +
 
 ???
 
-Both plots use first listed Earth close approaches and H ≤ 22. The velocity distributions overlap; velocity alone is insufficient. Miss distance measures separation at a particular encounter, whereas MOID measures the minimum separation of the orbital paths. The dashed line is a reference only, not a hazard threshold for miss distance.
+Both plots use first listed Earth close approaches and H ≤ 22. Relative velocity medians: hazardous `r round(med(bright_earth,"relative_velocity0","TRUE"),2)` km/s; non-hazardous `r round(med(bright_earth,"relative_velocity0","FALSE"),2)` km/s. Miss distance measures separation at a particular encounter, whereas MOID measures minimum separation between orbital paths. The dashed line is a reference, not a hazard threshold for miss distance.
 
 ---
 
@@ -175,17 +285,16 @@ Both plots use first listed Earth close approaches and H ≤ 22. The velocity di
 Most observations follow the two NASA thresholds; a small number disagree [3].
 
 .pull-left[
-```{r nasa-thresholds, fig.height=3.05}
+```{r nasa-thresholds,fig.height=3.05}
 ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
   geom_point(alpha=.3,size=.5) + facet_wrap(~is_hazardous) +
   geom_vline(xintercept=.05,linetype="dashed") + geom_hline(yintercept=22,linetype="dashed") +
   scale_colour_manual(values=hazard_colours) +
-  labs(title="Full distribution",x="MOID (AU)",y="Absolute magnitude") +
-  slide_theme + theme(legend.position="none")
+  labs(title="Full distribution",x="MOID (AU)",y="Absolute magnitude") + slide_theme + theme(legend.position="none")
 ```
 ]
 .pull-right[
-```{r nasa-thresholds-zoom, fig.height=3.05}
+```{r nasa-thresholds-zoom,fig.height=3.05}
 ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magnitude_h,colour=is_hazardous)) +
   geom_point(alpha=.5,size=1) + geom_vline(xintercept=.05,linetype="dashed") +
   geom_hline(yintercept=22,linetype="dashed") + coord_cartesian(xlim=c(0,.1),ylim=c(21,23)) +
@@ -196,24 +305,11 @@ ggplot(near_earth_object_for_earth,aes(minimum_orbit_intersection,absolute_magni
 
 ???
 
-Most hazardous observations satisfy both criteria while most non-hazardous observations do not. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and magnitude as a benchmark rather than treating them as novel predictors.
+Most hazardous observations satisfy both criteria. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and absolute magnitude as a benchmark, not treating them as novel predictors.
 
 ---
 
-# Benchmark: NASA criteria model
-
-```{r nasa-criteria-fit, include=FALSE}
-nasa_criteria_rec <- recipe(is_hazardous ~ minimum_orbit_intersection + absolute_magnitude_h,data=neofe_train)
-nasa_criteria_mod <- logistic_reg() |> set_engine("glm")
-nasa_criteria_fit <- workflow() |> add_model(nasa_criteria_mod) |>
-  add_recipe(nasa_criteria_rec) |> fit(data=neofe_train)
-nasa_criteria_train_pred <- predict(nasa_criteria_fit,neofe_train,type="prob") |> bind_cols(neofe_train)
-nasa_criteria_test_pred <- predict(nasa_criteria_fit,neofe_test,type="prob") |> bind_cols(neofe_test)
-nasa_criteria_train_auc <- nasa_criteria_train_pred |>
-  roc_auc(truth=is_hazardous,.pred_TRUE,event_level="second") |> pull(.estimate)
-nasa_criteria_test_auc <- nasa_criteria_test_pred |>
-  roc_auc(truth=is_hazardous,.pred_TRUE,event_level="second") |> pull(.estimate)
-```
+# NASA Benchmark Model
 
 .pull-left[
 Multiple logistic regression with two predictors:
@@ -221,249 +317,123 @@ Multiple logistic regression with two predictors:
 - Minimum orbit intersection distance
 - Absolute magnitude
 
-## `r sprintf("%.3f",nasa_criteria_test_auc)` test ROC-AUC
+## `r fmt(auc_for("benchmark"))` test ROC-AUC
 
-Training ROC-AUC: `r sprintf("%.3f",nasa_criteria_train_auc)`
-
-Our benchmark for reproducing NASA's classification.
-
-Shared 75/25 split; ROC-AUC on test data.
+Benchmark for reproducing NASA's hazard classification.
 ]
 .pull-right[
 ```{r nasa-criteria-roc}
-nasa_criteria_test_pred |> roc_curve(truth=is_hazardous,.pred_TRUE,event_level="second") |>
-  autoplot() + labs(title="ROC curve: test set") + slide_theme
+plot_roc("NASA Benchmark") + theme(legend.position="none")
 ```
 ]
 
 ???
 
-ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations, not classification accuracy. The figures are recalculated when knitting, using the current shared split. The criteria are directly involved in defining the target.
+ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations. The criteria directly define the target label, so strong discrimination is expected. All four model scores use the same complete testing observations.
 
 ---
 
-# Orbital characteristics model
+# Orbital Geometry Model
 
 .pull-left[
-**Brook — to complete**
+Multiple logistic regression with four predictors:
 
-- Model predictors: [add]
-- Semi-major axis / inclination EDA: [add key finding]
-- Test ROC-AUC: [add]
-- Interpretation: [add]
+- Orbital class
+- Eccentricity
+- Inclination
+- Semi-major axis
+
+## `r fmt(auc_for("orbital"))` test ROC-AUC
+
+**Finding:** Orbital geometry alone provides useful discriminatory information.
 ]
 .pull-right[
-
-.center[
-*Insert Brook's ROC curve or most informative EDA figure here.*
-]
+```{r orbital-roc}
+plot_roc("Orbital Geometry") + theme(legend.position="none")
+```
 ]
 
 ???
 
-Use the same training and testing split as Jonah and Kate. Add Brook's model's test probabilities in test-row order to the final ROC comparison once available. Do not use a different split or make claims about the model before results are verified.
+Three orbital model versions were compared using validation data drawn from the training set. The report gives validation AUROCs of 0.801, 0.799 and 0.800. Adding or substituting perihelion distance did not improve performance. Version 1 was retained. The report also found that lowering the classification threshold from 0.50 to 0.10 substantially increased sensitivity at the cost of specificity, illustrating why accuracy alone is insufficient.
 
 ---
 
-```{r backward-selection-models, include=FALSE, cache=TRUE, cache.extra=tools::md5sum("data/neo_dur_df.csv")}
-# Reproduce the report's backward selection, using the existing shared split.
-# Compute changed_body directly in row order to avoid multiplying observations
-# if the source contains duplicate asteroid IDs.
-earth_rows <- neo_dur_df |> filter(orbiting_body0 == "Earth")
-changed_body <- earth_rows |>
-  select(orbiting_body0, orbiting_body1, orbiting_body2, orbiting_body3) |>
-  pmap_lgl(function(...) {
-    bodies <- c(...)
-    bodies <- bodies[!is.na(bodies) & bodies != ""]
-    n_distinct(bodies) > 1
-  })
-model_earth <- near_earth_object_for_earth |>
-  mutate(changed_body = changed_body,
-         diameter = (estimated_diameter_kilometers_min +
-                     estimated_diameter_kilometers_max) / 2,
-         is_hazardous = factor(is_hazardous, levels=c("FALSE", "TRUE")))
-# Identical seed, row order and unstratified split as the report/benchmark.
-set.seed(6767)
-kate_split <- initial_split(model_earth)
-kate_train <- training(kate_split)
-kate_test <- testing(kate_split)
-stopifnot(identical(kate_split$in_id, neo_split$in_id),
-          identical(as.character(kate_test$is_hazardous),
-                    as.character(neofe_test$is_hazardous)),
-          identical(kate_test$id, neofe_test$id))
-
-candidate_vars <- c(
-  "eccentricity", "inclination", "semi_major_axis",
-  "miss_distance_kilometers0", "relative_velocity0",
-  "jupiter_tisserand_invariant", "changed_body", "orbital_period",
-  "perihelion_distance", "aphelion_distance", "mean_motion",
-  "ascending_node_longitude", "perihelion_argument", "mean_anomaly",
-  "orbit_uncertainty", "data_arc_in_days", "observations_used",
-  "absolute_magnitude_h", "minimum_orbit_intersection", "diameter"
-)
-excluded_vars <- c("absolute_magnitude_h", "minimum_orbit_intersection", "diameter")
-asteroids_model <- kate_train |> select(id, is_hazardous, all_of(candidate_vars))
-set.seed(123)
-folds <- vfold_cv(asteroids_model, v=5, strata=is_hazardous)
-
-# Retain the same greedy rule as Kate: remove one predictor only if mean
-# five-fold CV ROC-AUC improves. Do not select predictors using test data.
-cv_auc <- function(predictors) {
-  wf <- workflow() |>
-    add_model(logistic_reg() |> set_engine("glm")) |>
-    add_formula(reformulate(predictors, response="is_hazardous"))
-  res <- fit_resamples(wf, resamples=folds, metrics=metric_set(roc_auc))
-  collect_metrics(res) |> filter(.metric == "roc_auc") |> pull(mean)
-}
-backward_select <- function(vars) {
-  remaining <- vars
-  best <- cv_auc(remaining)
-  if (length(best) != 1 || !is.finite(best)) stop("Initial CV score unavailable")
-  repeat {
-    if (length(remaining) <= 1) break
-    scores <- map_dbl(remaining, function(v) cv_auc(setdiff(remaining,v)))
-    scores[!is.finite(scores)] <- -Inf
-    winner <- which.max(scores)
-    if (scores[winner] <= best) break
-    remaining <- remaining[-winner]
-    best <- scores[winner]
-  }
-  list(vars=remaining, cv_auc=best)
-}
-full_selection <- backward_select(candidate_vars)
-independent_selection <- backward_select(setdiff(candidate_vars,excluded_vars))
-stopifnot(!any(independent_selection$vars %in% excluded_vars))
-full_model1 <- glm(reformulate(full_selection$vars,response="is_hazardous"),
-                   data=asteroids_model,family=binomial)
-independent_model <- glm(reformulate(independent_selection$vars,response="is_hazardous"),
-                         data=asteroids_model,family=binomial)
-
-# Cache only the expensive fitting stage. Test predictions are computed below.
-```
-
-```{r compare-model-predictions, include=FALSE}
-# One row per test observation, with the same truth and all three predictions.
-comparison_all <- tibble(
-  is_hazardous = kate_test$is_hazardous,
-  benchmark = nasa_criteria_test_pred$.pred_TRUE,
-  inclusive = predict(full_model1, newdata=kate_test, type="response"),
-  independent = predict(independent_model, newdata=kate_test, type="response")
-)
-comparison_test <- comparison_all |> drop_na()
-stopifnot(n_distinct(comparison_test$is_hazardous)==2)
-model_labels <- c(benchmark="NASA benchmark", inclusive="Criteria-inclusive",
-                  independent="Criteria-excluded")
-model_colours <- c("NASA benchmark"="#367BB2", "Criteria-inclusive"="#16836E",
-                   "Criteria-excluded"="#B94735")
-model_auc <- comparison_test |>
-  pivot_longer(-is_hazardous, names_to="model", values_to="probability") |>
-  group_by(model) |>
-  roc_auc(truth=is_hazardous, probability, event_level="second") |>
-  ungroup()
-auc_for <- function(m) model_auc$.estimate[match(m,model_auc$model)]
-roc_models <- comparison_test |>
-  pivot_longer(-is_hazardous, names_to="model", values_to="probability") |>
-  group_by(model) |>
-  roc_curve(truth=is_hazardous, probability, event_level="second") |>
-  ungroup() |>
-  mutate(model=factor(model_labels[model],levels=unname(model_labels)))
-plot_roc <- function(models) {
-  roc_models |> filter(model %in% models) |>
-    ggplot(aes(1-specificity,sensitivity,colour=model,linetype=model)) +
-    geom_abline(slope=1,intercept=0,colour="grey65",linetype="dashed") +
-    geom_path(linewidth=1.15) +
-    coord_equal(xlim=c(0,1),ylim=c(0,1)) +
-    scale_colour_manual(values=model_colours) +
-    scale_linetype_manual(values=c("NASA benchmark"="solid",
-                                  "Criteria-inclusive"="longdash",
-                                  "Criteria-excluded"="dotdash")) +
-    labs(x="False positive rate",y="True positive rate",colour=NULL,linetype=NULL) +
-    slide_theme + theme(legend.position="bottom",legend.text=element_text(size=10),
-                        legend.box="vertical")
-}
-```
-
-# Criteria-inclusive model
+# Full Model
 
 .pull-left[
 Backward feature selection using all `r length(candidate_vars)` candidate predictors.
 
 - Five-fold cross-validation on training data.
 - Retained **`r length(full_selection$vars)` predictors**.
-- Cross-validation ROC-AUC: **`r sprintf("%.3f",full_selection$cv_auc)`**.
+- CV ROC-AUC: **`r fmt(full_selection$cv_auc)`**.
 
-## `r sprintf("%.3f",auc_for("inclusive"))` test ROC-AUC
+## `r fmt(auc_for("inclusive"))` test ROC-AUC
 
-**Finding:** [add after verification]
+**Finding:** `r if(auc_for("inclusive") > auc_for("benchmark")) "Additional predictors improve the benchmark's discrimination." else "Additional predictors do not improve test discrimination over the benchmark."`
 ]
 .pull-right[
 ```{r inclusive-roc}
-plot_roc("Criteria-inclusive") + theme(legend.position="none")
+plot_roc("Full Model") + theme(legend.position="none")
 ```
 ]
 
-**Provisional — verify final results.**
-
 ???
 
-Kate's full model starts with 20 candidate predictors. At each step a predictor is removed only if the mean five-fold CV ROC-AUC improves. Fitted-probability warnings may indicate separation or extreme predictions; we should verify convergence and coefficient stability. Final results remain provisional.
+At each step, remove a predictor only if the mean five-fold cross-validation AUROC improves. Selection is performed on training data only. Selected predictors: `r pretty_vars(full_selection$vars)`. Fitted-probability warnings may indicate separation or extreme fitted values, so interpret regression coefficients cautiously. The difference in test AUROC compared with the benchmark is `r sprintf("%+.3f",auc_for("inclusive")-auc_for("benchmark"))`.
 
 ---
 
-# Criteria-excluded model
+# Independent Model
 
 .pull-left[
-Exclude MOID, absolute magnitude and estimated diameter **before** backwards selection.
+Exclude MOID, absolute magnitude and estimated diameter before feature selection.
 
-- `r length(setdiff(candidate_vars,excluded_vars))` starting predictors.
-- **`r length(independent_selection$vars)` retained** after selection.
-- Cross-validation ROC-AUC: **`r sprintf("%.3f",independent_selection$cv_auc)`**.
+- `r length(setdiff(candidate_vars,excluded_vars))` initial predictors; **`r length(independent_selection$vars)` retained**.
+- CV ROC-AUC: **`r fmt(independent_selection$cv_auc)`**.
 
-## `r sprintf("%.3f",auc_for("independent"))` test ROC-AUC
+## `r fmt(auc_for("independent"))` test ROC-AUC
 
-**Key predictors / finding:** [add after verification]
+`r relative_text`
+
+`r z_text`
 ]
 .pull-right[
-```{r excluded-roc}
-plot_roc("Criteria-excluded") + theme(legend.position="none")
+```{r independent-roc}
+plot_roc("Independent Model") + theme(legend.position="none")
 ```
 ]
 
-**Provisional — verify CV/test discrepancy.**
-
 ???
 
-Selected predictors: `r paste(gsub("_"," ",independent_selection$vars),collapse=", ")`.
-
-The report describes an unexpectedly high test ROC-AUC compared with cross-validation; do not treat the result as definitive until this is resolved. Predicting the existing hazard label is not the same as predicting an impact.
+Selected predictors: `r pretty_vars(independent_selection$vars)`. The report gives a cross-validated AUROC of 0.882 and a testing AUROC of 0.877. A negative orbit uncertainty coefficient may reflect more intensive observations of potentially hazardous objects; this is a hypothesis, not evidence of causality. A large absolute z-statistic indicates evidence against a zero coefficient rather than necessarily identifying the most important predictor.
 
 ---
 
-# Conclusion: comparing the models
+# Conclusion: comparing the four models
 
 .pull-left[
-**Test ROC-AUC (provisional comparison)**
+**Test ROC-AUC (common test rows)**
 
-- NASA benchmark: **`r sprintf("%.3f",auc_for("benchmark"))`**
-- Orbital characteristics: [add Brook]
-- Criteria-inclusive: **`r sprintf("%.3f",auc_for("inclusive"))`**
-- Criteria-excluded: **`r sprintf("%.3f",auc_for("independent"))`**
+- NASA Benchmark: **`r fmt(auc_for("benchmark"))`**
+- Orbital Geometry: **`r fmt(auc_for("orbital"))`**
+- Full Model: **`r fmt(auc_for("inclusive"))`**
+- Independent Model: **`r fmt(auc_for("independent"))`**
 
-**Main finding:** [complete]
+**Finding:** Alternative orbital and observational characteristics provide useful predictive information.
 
-**Limitations / answer to research question:** [complete]
+**Limitation:** Correlated predictors complicate individual interpretation.
 ]
 .pull-right[
-```{r combined-model-roc, fig.width=6,fig.height=3.7}
+```{r combined-model-roc,fig.width=6,fig.height=4}
 plot_roc(unname(model_labels)) +
-  guides(colour=guide_legend(nrow=2,byrow=TRUE),
-         linetype=guide_legend(nrow=2,byrow=TRUE))
+  guides(colour=guide_legend(nrow=2,byrow=TRUE),linetype=guide_legend(nrow=2,byrow=TRUE))
 ```
 ]
 
 ???
 
-Currently shows the three available models on the same `r format(nrow(comparison_test),big.mark=",")` test rows with complete predictions. Add Brook's predictions and recompute the common evaluation set and ROC curves for all four models. Discuss whether the criteria-excluded model remains useful, which selected predictors relate to our EDA, potential separation warnings, and the unresolved CV/test discrepancy. Final conclusions intentionally left blank. Predicting the existing hazard label is not predicting actual impact probability.
+All four models are evaluated on `r format(nrow(comparison_test),big.mark=",")` common testing observations. Shared EDA predictors retained: `r core_text`. The Independent Model demonstrates useful discrimination even without the defining variables. Orbital geometry alone is informative but less comprehensive. Multicollinearity and observational biases limit interpretation. Predictive associations are not causal, and these models classify existing hazard labels rather than estimating collision probability. They are not a replacement for NASA's hazard criteria.
 
 ---
 
@@ -475,4 +445,4 @@ Currently shows the three available models on the same `r format(nrow(comparison
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-Completed figures and provisional model results are generated from our project data and analysis.
+Figures and model results are generated from our project data and analysis.

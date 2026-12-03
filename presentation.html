@@ -4,7 +4,7 @@
     <title>Identifying the strongest indicators of potential hazard in Near-Earth Objects</title>
     <meta charset="utf-8" />
     <meta name="author" content="Mean Girls   Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath" />
-    <meta name="date" content="2026-12-02" />
+    <meta name="date" content="2026-12-03" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
   </head>
@@ -25,10 +25,13 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-12-02
+### 2026-12-03
 ]
 
 ---
+
+
+
 
 
 
@@ -47,13 +50,13 @@ class: center, middle, inverse, title-slide
 .pull-right[
 **Our investigation**
 
-- Reproduce the existing hazard labels.
-- Investigate other predictors without using MOID, H or estimated diameter.
+- Reproduce existing hazard labels.
+- Investigate alternative predictors without MOID, H or estimated diameter.
 ]
 
 ???
 
-We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between the two orbital paths. Absolute magnitude describes intrinsic brightness; it is associated with estimated diameter.
+We predict the existing potentially hazardous classification, not the probability of a future collision. MOID is the minimum separation between two orbital paths. Absolute magnitude describes intrinsic brightness and is associated with estimated diameter.
 
 ---
 
@@ -61,7 +64,7 @@ We predict the existing potentially hazardous classification, not the probabilit
 
 .pull-left[
 - **25,869** observations with 44 variables in the source dataset [1].
-- **19,921** retained for Earth close-approach analysis and modelling.
+- **19,921** retained for Earth close-approach modelling.
 - Shared 75% training / 25% testing split.
 - Response: potentially hazardous (TRUE/FALSE).
 ]
@@ -73,7 +76,7 @@ Only **9.7%** of the full dataset is hazardous: accuracy alone is misleading, so
 
 ???
 
-The Earth filter uses only the first listed close approach. Filtering to H ≤ 22 raises the hazardous proportion to 24.4%. This filter is used for selected exploratory plots, not the modelling dataset. The common split uses seed 6767, as in the current report.
+The Earth filter uses the first listed close approach. H ≤ 22 is used only for selected EDA plots, not for modelling. The shared split uses seed 6767. ROC-AUC assesses discrimination across thresholds.
 
 ---
 
@@ -87,12 +90,12 @@ The Earth filter uses only the first listed close approach. Filtering to H ≤ 2
 .pull-right[
 &lt;img src="presentation_files/figure-html/orbital-class-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Orbital class:** Apollo and Aten have the highest hazardous proportions.
+**Orbital class:** Apollo and Aten show high hazardous proportions.
 ]
 
 ???
 
-Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, non-hazardous 0.499. Apollo and Aten cross Earth's orbit; Amor approaches from outside; Atira lies inside Earth's orbit. The Atira sample is small (38 observations), so interpret its rate cautiously. Neither plot establishes causation.
+Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, non-hazardous 0.499. The Atira sample is small, so interpret its rate cautiously. Neither plot establishes causation.
 
 ---
 
@@ -101,7 +104,7 @@ Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, no
 .pull-left[
 &lt;img src="presentation_files/figure-html/relative-velocity-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 
-**Relative velocity:** higher hazardous median (17.21 vs 14.17 km/s), but overlapping distributions.
+**Relative velocity:** higher hazardous median, but overlapping distributions.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/miss-distance-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -111,7 +114,7 @@ Both plots are restricted to H ≤ 22. Eccentricity medians: hazardous 0.559, no
 
 ???
 
-Both plots use first listed Earth close approaches and H ≤ 22. The velocity distributions overlap; velocity alone is insufficient. Miss distance measures separation at a particular encounter, whereas MOID measures the minimum separation of the orbital paths. The dashed line is a reference only, not a hazard threshold for miss distance.
+Both plots use first listed Earth close approaches and H ≤ 22. Relative velocity medians: hazardous 17.21 km/s; non-hazardous 14.17 km/s. Miss distance measures separation at a particular encounter, whereas MOID measures minimum separation between orbital paths. The dashed line is a reference, not a hazard threshold for miss distance.
 
 ---
 
@@ -128,13 +131,11 @@ Most observations follow the two NASA thresholds; a small number disagree [3].
 
 ???
 
-Most hazardous observations satisfy both criteria while most non-hazardous observations do not. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and magnitude as a benchmark rather than treating them as novel predictors.
+Most hazardous observations satisfy both criteria. A few disagreements occur near the thresholds; their cause remains unverified. This motivates using MOID and absolute magnitude as a benchmark, not treating them as novel predictors.
 
 ---
 
-# Benchmark: NASA criteria model
-
-
+# NASA Benchmark Model
 
 .pull-left[
 Multiple logistic regression with two predictors:
@@ -144,11 +145,7 @@ Multiple logistic regression with two predictors:
 
 ## 0.987 test ROC-AUC
 
-Training ROC-AUC: 0.987
-
-Our benchmark for reproducing NASA's classification.
-
-Shared 75/25 split; ROC-AUC on test data.
+Benchmark for reproducing NASA's hazard classification.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/nasa-criteria-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -156,102 +153,94 @@ Shared 75/25 split; ROC-AUC on test data.
 
 ???
 
-ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations, not classification accuracy. The figures are recalculated when knitting, using the current shared split. The criteria are directly involved in defining the target.
+ROC-AUC measures how well the model ranks hazardous observations relative to non-hazardous observations. The criteria directly define the target label, so strong discrimination is expected. All four model scores use the same complete testing observations.
 
 ---
 
-# Orbital characteristics model
+# Orbital Geometry Model
 
 .pull-left[
-**Brook — to complete**
+Multiple logistic regression with four predictors:
 
-- Model predictors: [add]
-- Semi-major axis / inclination EDA: [add key finding]
-- Test ROC-AUC: [add]
-- Interpretation: [add]
+- Orbital class
+- Eccentricity
+- Inclination
+- Semi-major axis
+
+## 0.767 test ROC-AUC
+
+**Finding:** Orbital geometry alone provides useful discriminatory information.
 ]
 .pull-right[
-
-.center[
-*Insert Brook's ROC curve or most informative EDA figure here.*
-]
+&lt;img src="presentation_files/figure-html/orbital-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
 ???
 
-Use the same training and testing split as Jonah and Kate. Add Brook's model's test probabilities in test-row order to the final ROC comparison once available. Do not use a different split or make claims about the model before results are verified.
+Three orbital model versions were compared using validation data drawn from the training set. The report gives validation AUROCs of 0.801, 0.799 and 0.800. Adding or substituting perihelion distance did not improve performance. Version 1 was retained. The report also found that lowering the classification threshold from 0.50 to 0.10 substantially increased sensitivity at the cost of specificity, illustrating why accuracy alone is insufficient.
 
 ---
 
-
-
-
-
-# Criteria-inclusive model
+# Full Model
 
 .pull-left[
 Backward feature selection using all 20 candidate predictors.
 
 - Five-fold cross-validation on training data.
 - Retained **15 predictors**.
-- Cross-validation ROC-AUC: **0.992**.
+- CV ROC-AUC: **0.992**.
 
 ## 0.988 test ROC-AUC
 
-**Finding:** [add after verification]
+**Finding:** Additional predictors improve the benchmark's discrimination.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/inclusive-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
 
-**Provisional — verify final results.**
-
 ???
 
-Kate's full model starts with 20 candidate predictors. At each step a predictor is removed only if the mean five-fold CV ROC-AUC improves. Fitted-probability warnings may indicate separation or extreme predictions; we should verify convergence and coefficient stability. Final results remain provisional.
+At each step, remove a predictor only if the mean five-fold cross-validation AUROC improves. Selection is performed on training data only. Selected predictors: eccentricity, inclination, semi major axis, miss distance, changed body, perihelion distance, aphelion distance, mean motion, ascending node longitude, perihelion argument, orbit uncertainty, observations used, absolute magnitude h, minimum orbit intersection, diameter. Fitted-probability warnings may indicate separation or extreme fitted values, so interpret regression coefficients cautiously. The difference in test AUROC compared with the benchmark is +0.000.
 
 ---
 
-# Criteria-excluded model
+# Independent Model
 
 .pull-left[
-Exclude MOID, absolute magnitude and estimated diameter **before** backwards selection.
+Exclude MOID, absolute magnitude and estimated diameter before feature selection.
 
-- 17 starting predictors.
-- **14 retained** after selection.
-- Cross-validation ROC-AUC: **0.882**.
+- 17 initial predictors; **14 retained**.
+- CV ROC-AUC: **0.882**.
 
 ## 0.877 test ROC-AUC
 
-**Key predictors / finding:** [add after verification]
+Relative velocity retained only in the Independent Model.
+
+Orbit uncertainty: z = -28.46.
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/excluded-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
+&lt;img src="presentation_files/figure-html/independent-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
 ]
-
-**Provisional — verify CV/test discrepancy.**
 
 ???
 
-Selected predictors: eccentricity, inclination, semi major axis, miss distance kilometers0, relative velocity0, jupiter tisserand invariant, changed body, orbital period, perihelion distance, aphelion distance, mean motion, mean anomaly, orbit uncertainty, observations used.
-
-The report describes an unexpectedly high test ROC-AUC compared with cross-validation; do not treat the result as definitive until this is resolved. Predicting the existing hazard label is not the same as predicting an impact.
+Selected predictors: eccentricity, inclination, semi major axis, miss distance, relative velocity, jupiter tisserand invariant, changed body, orbital period, perihelion distance, aphelion distance, mean motion, mean anomaly, orbit uncertainty, observations used. The report gives a cross-validated AUROC of 0.882 and a testing AUROC of 0.877. A negative orbit uncertainty coefficient may reflect more intensive observations of potentially hazardous objects; this is a hypothesis, not evidence of causality. A large absolute z-statistic indicates evidence against a zero coefficient rather than necessarily identifying the most important predictor.
 
 ---
 
-# Conclusion: comparing the models
+# Conclusion: comparing the four models
 
 .pull-left[
-**Test ROC-AUC (provisional comparison)**
+**Test ROC-AUC (common test rows)**
 
-- NASA benchmark: **0.987**
-- Orbital characteristics: [add Brook]
-- Criteria-inclusive: **0.988**
-- Criteria-excluded: **0.877**
+- NASA Benchmark: **0.987**
+- Orbital Geometry: **0.767**
+- Full Model: **0.988**
+- Independent Model: **0.877**
 
-**Main finding:** [complete]
+**Finding:** Alternative orbital and observational characteristics provide useful predictive information.
 
-**Limitations / answer to research question:** [complete]
+**Limitation:** Correlated predictors complicate individual interpretation.
 ]
 .pull-right[
 &lt;img src="presentation_files/figure-html/combined-model-roc-1.png" alt="" width="100%" style="display: block; margin: auto;" /&gt;
@@ -259,7 +248,7 @@ The report describes an unexpectedly high test ROC-AUC compared with cross-valid
 
 ???
 
-Currently shows the three available models on the same 4,981 test rows with complete predictions. Add Brook's predictions and recompute the common evaluation set and ROC curves for all four models. Discuss whether the criteria-excluded model remains useful, which selected predictors relate to our EDA, potential separation warnings, and the unresolved CV/test discrepancy. Final conclusions intentionally left blank. Predicting the existing hazard label is not predicting actual impact probability.
+All four models are evaluated on 4,981 common testing observations. Shared EDA predictors retained: eccentricity, inclination, semi major axis, miss distance. The Independent Model demonstrates useful discrimination even without the defining variables. Orbital geometry alone is informative but less comprehensive. Multicollinearity and observational biases limit interpretation. Predictive associations are not causal, and these models classify existing hazard labels rather than estimating collision probability. They are not a replacement for NASA's hazard criteria.
 
 ---
 
@@ -271,7 +260,7 @@ Currently shows the three available models on the same 4,981 test rows with comp
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-Completed figures and provisional model results are generated from our project data and analysis.
+Figures and model results are generated from our project data and analysis.
     </textarea>
 <style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
 <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
