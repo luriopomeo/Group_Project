@@ -353,8 +353,6 @@ neo_dur_df |>
 
 However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
 
-#### semi-major axis and inclination BROOK
-
 #### Relative velocity and miss distance
 
 Miss distance and relative velocity describe individual close-approach events rather than overall orbital characteristics. We will focus specifically on close approaches with Earth, as this is the planet for which we are investigating potential hazard. We hypothesised that potentially hazardous asteroids would exhibit a different distribution of relative velocities due to differences in orbital geometry.
