@@ -329,31 +329,12 @@ neo_dur_df |>
 
 ```
 
-However, as shown in the table, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
+However, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
 
 ```{r}
-# Eccentricity
 
 neo_train <- neofe_train
 neo_test <- neofe_test
-
-ggplot(neo_train, aes(
-  x = as.factor(is_hazardous),
-  y = eccentricity,
-  fill = as.factor(is_hazardous)
-)) +
-  geom_boxplot() +
-  scale_fill_manual(
-    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
-  ) +
-  labs(
-    title = "Eccentricity by hazard classification",
-    x = "Potentially hazardous",
-    y = "Eccentricity"
-  ) +
-  theme_minimal() +
-  theme(legend.position = "none")
-
 
 # Inclination
 
