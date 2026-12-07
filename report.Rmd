@@ -128,10 +128,8 @@ For analysing the data relevant to close approaches with Earth, we only used the
 ## Findings
 ### Exploratory Data Analysis
 #### How NASA determines hazard status
-Of particular interest during our analysis was determining whether NASA’s own criteria for assessing the danger posed by a near-Earth-object agreed with the hazard status of NEOs in our data. According to NASA’s Center for Near Earth Object Studies (CNEOS), an asteroid is classified as potentially hazardous if it satisfies both of the following conditions [3]:  
-- Its minimum orbit intersection (MOID) with Earth is less than 0.05 au.  
-- Its absolute magnitude is less than 22.0, corresponding to an estimated diameter of about 140 metres or greater.  
-The following scatter plot illustrates the relationship between these two variables in our dataset, with observations coloured according to their hazard classification. The two dashed lines represent the respective thresholds used by NASA.  
+
+NASA classifies asteroids as potentially hazardous if their minimum orbit intersection distance (MOID) is 0.05 AU or less and their absolute magnitude is 22 or less [3].
 
 ```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
 minimum_orbit_intersection_threshold <- 0.05
@@ -157,7 +155,7 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
   theme_minimal()
 ```
   
-Almost all potentially hazardous asteroids (PHAs) in our dataset fall within the bottom-left quadrant defined by these thresholds, where both MOID and absolute magnitude are below their respective limits. Conversely, the vast majority of non-hazardous NEOs lie outside this region. 
+Almost all potentially hazardous asteroids in our dataset satisfy both criteria, as illustrated by the dashed thresholds in the figure below. The strong separation between hazardous and non-hazardous asteroids suggests that these variables will provide a useful benchmark for predictive modelling. However, a small number of observations are inconsistent with NASA's criteria, indicating that the classification labels cannot be reproduced perfectly using these thresholds alone. 
 
 ```{r zoomed-in-classification-plot, echo=FALSE}
 ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
@@ -193,7 +191,9 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
 ```
   
 The zoomed-in plot demonstrates how well NASA's classification thresholds separate hazardous from non-hazardous NEOs. This suggests that MOID and absolute magnitude are highly informative predictors of hazard status.  
-Interestingly, the relationship between NASA's classification criteria and the hazard labels in our dataset is *almost*, but not *entirely* consistent. There are a very small number of outliers. There are several potential explanations for this which warrant further investigation (e.g. uncertainties associated with absolute magnitude, changes in the classification system over time or other variables like velocity or impact probability affecting the overall classification).
+However, a small number of observations are inconsistent with NASA's classification criteria, suggesting that these variables cannot perfectly reproduce the hazard labels in our dataset.
+
+Only 9.7% of asteroids in the dataset are classified as potentially hazardous, increasing to 24.4% when filtering for an absolute magnitude of 22 or less. This class imbalance motivates our use of ROC-AUC rather than accuracy as the primary measure of predictive performance.
 
 #### Number of Hazardous asteroids
 
@@ -236,11 +236,11 @@ bind_rows(
   theme(legend.position = "none")
 ```
 
-The percentage of potentially hazardous asteroids for the whole data set is only 9.7 %. However, when filtering for asteroids that satisfy NASA's absolute magnitude criterion of 22 or less, the percentage of potentially hazardous asteroids jumps up to 24.4 percent. This highlights the class imbalance within our dataset, as a model could achieve an accuracy of 90.3% on the unfiltered dataset simply by classifying every asteroid as non-hazardous.
+### Orbital Geometry
 
 #### Orbital Eccentricity
 
-An Asteroid's eccentricity is a measure of how far its orbit deviates from a perfect circle. A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
+A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
 
 Before further analysis, we filtered for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
 
@@ -285,8 +285,6 @@ Near-Earth asteroids fall into one of four orbital classes depending on their or
 Source : [2]
 
 We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous asteroids, as their orbital paths cross Earth's orbit.
-
-As asteroids with an absolute magnitude greater than 22 do not satisfy NASA's hazard criteria regardless of their orbital class, we again initially filtered them out. 
 
 ```{r orbital-class-eda, echo=FALSE}
 orbit_summary <- neo_dur_df %>%

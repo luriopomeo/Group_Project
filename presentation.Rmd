@@ -1452,7 +1452,7 @@ At each step, the original algorithm removes a predictor only if doing so increa
 .pull-left[
 **Exclude MOID, absolute magnitude and estimated diameter before selection.**
 
-- 17 candidate predictors → `r length(selected_vars)` retained.
+- 17 candidate predictors and `r length(selected_vars)` retained.
 - Five-fold CV ROC-AUC: `r sprintf('%.3f', best)`.
 
 ## `r sprintf('%.3f', auc_independent$.estimate)` test ROC-AUC
@@ -1528,7 +1528,7 @@ The Full Model marginally improves on the NASA benchmark. More importantly, the 
 
 [3] NASA/JPL Center for Near Earth Object Studies. [NEO Groups](https://cneos.jpl.nasa.gov/about/neo_groups.html).
 
-**Thank you — questions?**
+**Thank you, any questions?**
 
 ???
 
