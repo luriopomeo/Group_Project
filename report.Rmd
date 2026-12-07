@@ -126,15 +126,6 @@ variable_reference |>
 For analysing the data relevant to close approaches with Earth, we only used the data for the first listed close approach and filtered for when this close approach was with Earth. This left us with 19,921 observations.
 
 ## Findings
-
-Brook/Alfie/Lucio/Jonah - write about EDA on what variables could be the most significant based on it - only write about your own work!!!! - ie eccentricity, orbit type, relative velocity, miss distance. visualisations and theory. make sure to reference theory.
-
-Jonah - benchmark, for how good a logistic regression model can be if just including the criteria for potentially hazardous 0.98 auroc.
-
-KATE - write about how depending on what starting variables in large model which we reduce - including criteria for potentially hazardous, the backward elimination process removes more variables and finds more redundancy, auroc of 0.992, higher than jonahs benchmark of 0.987 logistic model that had only variables moid and magnitude (the criteria) - not including criteria for potentially hazardous, the backward elimination process romeves less variables still has variable.
-
-Conclusion - which of the variables we were invesetigating in our EDA were included in kates final non-criteria including. Mention how kates model higher than jonahs when including the criteria. Conclude saying that the variables in kates selective model must be the most significant indicators of hazardousness outside of the criteria (moid and absolute magnitude) 
-
 ### Exploratory Data Analysis
 #### How NASA determines hazard status
 Of particular interest during our analysis was determining whether NASA’s own criteria for assessing the danger posed by a near-Earth-object agreed with the hazard status of NEOs in our data. According to NASA’s Center for Near Earth Object Studies (CNEOS), an asteroid is classified as potentially hazardous if it satisfies both of the following conditions [3]:  
@@ -1474,9 +1465,9 @@ The Independent Model achieved a mean five-fold cross-validation ROC-AUC of 0.88
 
 During feature selection, some model fits produced warnings that predicted probabilities were numerically close to zero or one, suggesting possible separation. This may result from strong associations between certain predictors and the target classification. Although this does not necessarily invalidate predictive performance, it means that individual regression coefficients should be interpreted with caution.
 
-###Most Important Predictors
+### Most Important Predictors
 
-Among the variables considered, orbit uncertainty showed the strongest statistical association with asteroid hazard classification, with a z-value of −28.46 and a p-value of 1.94 × 10⁻¹⁷⁸. Other notable predictors included miss distance, relative velocity, Jupiter’s Tisserand invariant, mean motion and aphelion distance, all of which were statistically significant. Based on the magnitude of its z-value, orbit uncertainty appears to be the strongest individual predictor in our analysis. However, this conclusion should be treated with caution, as correlations between predictors may affect their estimated coefficients and make it difficult to establish the independent importance of each variable. - probs wont include tbf already talked about in conclusion
+Orbit uncertainty was the strongest predictor, with a z-value of −28.46 and p < 2 × 10⁻¹⁶. Other significant predictors included miss distance, relative velocity, Jupiter’s Tisserand invariant, mean motion and aphelion distance. However, correlations between variables make their individual contributions difficult to distinguish.
 
 
 ## Conclusion
