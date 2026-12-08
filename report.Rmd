@@ -149,7 +149,7 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
   scale_colour_manual(
     values = c(
       "FALSE" = "steelblue",
-      "TRUE" = "firebrick"
+      "TRUE" = "red"
     )
   ) +
   theme_minimal()
@@ -184,18 +184,12 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
   scale_colour_manual(
     values = c(
       "FALSE" = "steelblue",
-      "TRUE" = "firebrick"
+      "TRUE" = "red"
     )
   ) +
   theme_minimal()
 ```
   
-The zoomed-in plot demonstrates how well NASA's classification thresholds separate hazardous from non-hazardous NEOs. This suggests that MOID and absolute magnitude are highly informative predictors of hazard status.  
-However, a small number of observations are inconsistent with NASA's classification criteria, suggesting that these variables cannot perfectly reproduce the hazard labels in our dataset.
-
-Only 9.7% of asteroids in the dataset are classified as potentially hazardous, increasing to 24.4% when filtering for an absolute magnitude of 22 or less. This class imbalance motivates our use of ROC-AUC rather than accuracy as the primary measure of predictive performance.
-
-#### Number of Hazardous asteroids
 
 ```{r proportion-hazardous-EDA ,echo=FALSE}
 bind_rows(
@@ -236,9 +230,7 @@ bind_rows(
   theme(legend.position = "none")
 ```
 
-### Orbital Geometry
-
-#### Orbital Eccentricity
+#### Orbital Geometry
 
 A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
 
@@ -269,7 +261,7 @@ ggplot(orbit_eccentricity,
 
 ```
 
-The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 if not potentially hazardous; however, due to the large overlap in interquartile ranges suggest that eccentricity alone is insufficient to predict hazard classification. 
+The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 for non-hazardous asteroids; however, the large overlap in interquartile ranges suggests that eccentricity alone is insufficient to reliably predict hazard classification.
 
 #### Orbital Class 
 
@@ -318,7 +310,7 @@ ggplot(orbit_summary,
   theme(legend.position = "none")
 ```
 
-As predicted, Apollo and Aten asteroids have the highest proportions of potentially hazardous asteroids, both exceeding the overall proportion of 22.5% after filtering for an absolute magnitude of 22 or less. Amor asteroids have the lowest proportion. These results support our initial hypothesis and suggest that orbital class could be a useful predictor of potential hazard classification.
+As predicted, Apollo and Aten asteroids have the highest proportions of potentially hazardous asteroids, both exceeding the overall proportion of 24.4% after filtering for an absolute magnitude of 22 or less. Amor asteroids have the lowest proportion. These results support our initial hypothesis and suggest that orbital class could be a useful predictor of potential hazard classification.
 
 ```{r number-per-class-EDA, echo=FALSE}
 neo_dur_df |>
@@ -329,7 +321,7 @@ neo_dur_df |>
 
 ```
 
-However, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
+However, as seen in the table above, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
 
 ```{r}
 
@@ -341,11 +333,11 @@ neo_test <- neofe_test
 ggplot(neo_train, aes(
   x = as.factor(is_hazardous),
   y = inclination,
-  fill = as.factor(is_hazardous)
+  fill = as.factor(is_hazardous),alpha = 0.7
 )) +
   geom_boxplot() +
   scale_fill_manual(
-    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
+    values = c("FALSE" = "steelblue", "TRUE" = "red")
   ) +
   labs(
     title = "Inclination by hazard classification",
@@ -361,11 +353,11 @@ ggplot(neo_train, aes(
 ggplot(neo_train, aes(
   x = as.factor(is_hazardous),
   y = semi_major_axis,
-  fill = as.factor(is_hazardous)
+  fill = as.factor(is_hazardous), alpha =0.7
 )) +
   geom_boxplot() +
   scale_fill_manual(
-    values = c("FALSE" = "steelblue", "TRUE" = "firebrick")
+    values = c("FALSE" = "steelblue", "TRUE" = "red")
   ) +
   labs(
     title = "Semi-major axis by hazard classification",
@@ -523,7 +515,7 @@ nasa_criteria_test_pred %>%
   autoplot()
 ```
 
-#### Brook orbit shape model
+#### Orbital Geometry Model
 Orbital Geometry Logistic Regression Model
 ```{r, include = FALSE}
 #set up training and testing data 
@@ -1060,7 +1052,7 @@ orbital_auc_comparison <- orbital_comparison %>%
 All three models demonstrated similar discriminatory ability, with AUC values of 0.801, 0.799 and 0.800 respectively. Adding or substituting perihelion distance did not improve predictive performance. Version 1 was therefore used as the main model due to its simplicity and slightly higher validation AUC.
 
 
-#### Kate Models
+#### Backward Feature Selection
 ```{r, echo=FALSE, warning=FALSE,message=FALSE}
 body_data <- neo_dur_df %>%
   mutate(
