@@ -312,7 +312,7 @@ neo_dur_df |>
 
 However, the Atira sample was considerably smaller (38 observations), making its estimate less reliable.
 
-```{r}
+```{r, echo=FALSE, include=FALSE}
 
 neo_train <- neofe_train
 neo_test <- neofe_test
