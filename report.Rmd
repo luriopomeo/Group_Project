@@ -265,18 +265,7 @@ The potentially hazardous asteroids have a slightly higher median eccentricity o
 
 #### Orbital Class 
 
-Near-Earth asteroids fall into one of four orbital classes depending on their orbital solution.
-
-| orbit_class_type | Orbit Class | Definition |
-| :--- | :--- | :--- |
-| `APO` | Apollo | Earth-crossing asteroids with a semi-major axis larger than Earth's. |
-| `ATE` | Aten | Earth-crossing asteroids with a semi-major axis smaller than Earth's. |
-| `AMO` | Amor | Asteroids that approach Earth's orbit from outside but do not cross it. |
-| `IEO` | Atira | Asteroids whose orbits lie entirely inside Earth's orbit. |
-
-Source : [2]
-
-We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous asteroids, as their orbital paths cross Earth's orbit.
+We expected Apollo and Aten asteroids to have the highest proportions classified as potentially hazardous because their orbits cross Earth’s orbit [3].
 
 ```{r orbital-class-eda, echo=FALSE}
 orbit_summary <- neo_dur_df %>%
@@ -424,8 +413,8 @@ neo_earth |>
     caption = "Summary statistics for relative velocity by hazard classification"
   )
 ```
-Potentially hazardous asteroids have a higher median relative velocity of 17.21 km/s compared to 14.17 km/s for non-hazardous asteroids. Although both distributions are positively skewed, the distribution for potentially hazardous asteroids is shifted to the right. However, as with eccentricity, the large overlap between the interquartile ranges suggests that relative velocity alone is insufficient to reliably predict hazard classification.
 
+Potentially hazardous asteroids have a higher median relative velocity of 17.21 km/s compared to 14.17 km/s for non-hazardous asteroids. Although both distributions are positively skewed, the distribution for potentially hazardous asteroids is shifted to the right. However, as with eccentricity, the large overlap between the interquartile ranges suggests that relative velocity alone is insufficient to reliably predict hazard classification.
 
 ```{r miss-distance-eda, echo=FALSE}
 neo_earth %>%
@@ -453,8 +442,6 @@ neo_earth %>%
 ```
 
 In line with NASA's hazard criteria, very few non-hazardous asteroids have a miss distance of less than 0.05 AU (the dashed line) when filtering for asteroids with an absolute magnitude of 22 or less. However, many potentially hazardous asteroids have miss distances greater than 0.05 AU. This highlights the difference between MOID and miss distance, as an asteroid's orbital path can pass close to Earth's without the asteroid itself passing within 0.05 AU during a particular close approach.
-
-
 
 ### Predictive Modelling
 Our research goal was to determine the physical and orbital characteristics that are most associated with the hazard classification of a NEO. In order to answer this question we chose to create multiple models to compare, including a backward elimination model. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
@@ -499,8 +486,6 @@ nasa_criteria_test_auc <- nasa_criteria_test_pred %>%
 ```
 
 Our first predictive model was a multiple logistic regression model that attempted to predict hazard classification from absolute magnitude and MOID. During our exploratory data analysis we discovered a very high dependency of hazard classification on these two characteristics. Our aim for this model was therefore to find out how accurately a logistic regression model could reproduce NASA's potentially hazardous asteroid classifications and treat the result as a baseline to compare the predictive power of other variables to. 
-
-
 
 The model achieved an ROC-AUC of `r round(nasa_criteria_train_auc, 3)` and `r round(nasa_criteria_test_auc, 3)` on training and testing data respectively, confirming our hypothesis that these two variables almost directly encoded hazard classification. The ROC curve for this model on testing data is shown below.  
 
@@ -817,7 +802,7 @@ threshold_summary %>%
     y = performance * 100,
     fill = metric
   )) +
-  geom_col(position = "dodge") +
+  geom_col(position = "dodge", alpha = 0.7, colour = "black") +
   labs(
     title = "Model performance across different thresholds",
     x = "Threshold",
@@ -940,7 +925,7 @@ orbital_comparison %>%
   geom_line(linewidth = 1) +
   geom_abline(linetype = "dashed") +
   scale_colour_manual(
-    values = c("steelblue", "red3"),
+    values = c("steelblue", "red"),
     labels = c("Version 1", "Version 2")
   ) +
   labs(
