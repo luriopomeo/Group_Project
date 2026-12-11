@@ -444,7 +444,7 @@ neo_earth %>%
 For asteroids with an absolute magnitude of 22 or less, very few non-hazardous objects had a miss distance below 0.05 AU. However, many potentially hazardous asteroids had miss distances above this threshold. This highlights the distinction between MOID and miss distance: an asteroid's orbit may pass close to Earth's orbit without the asteroid itself approaching within 0.05 AU during a particular encounter.
 
 ### Predictive Modelling
-Our research goal was to determine the physical and orbital characteristics that are most associated with the hazard classification of a NEO. In order to answer this question we chose to create multiple models to compare, including a backward elimination model. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
+To assess which characteristics best predict NASA’s hazard classification, we compared four logistic regression models with and without NASA’s defining criteria. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
 
 #### NASA criteria model
 ```{r nasa_criteria_model, echo=FALSE, message=FALSE, warning=FALSE}
