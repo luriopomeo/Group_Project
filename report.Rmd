@@ -276,7 +276,7 @@ Near-Earth asteroids fall into one of four orbital classes depending on their or
 
 Source : [2]
 
-We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous asteroids, as their orbital paths cross Earth's orbit.
+We hypothesised that Apollo and Aten asteroids would have the highest proportions of potentially hazardous objects due to their Earth-crossing orbits.
 
 ```{r orbital-class-eda, echo=FALSE}
 orbit_summary <- neo_dur_df %>%
@@ -310,7 +310,7 @@ ggplot(orbit_summary,
   theme(legend.position = "none")
 ```
 
-As predicted, Apollo and Aten asteroids have the highest proportions of potentially hazardous asteroids, both exceeding the overall proportion of 24.4% after filtering for an absolute magnitude of 22 or less. Amor asteroids have the lowest proportion. These results support our initial hypothesis and suggest that orbital class could be a useful predictor of potential hazard classification.
+This was supported by our results: both classes exceeded the overall proportion of 24.4% (for asteroids with absolute magnitude ≤ 22), while Amor had the lowest proportion. 
 
 ```{r number-per-class-EDA, echo=FALSE}
 neo_dur_df |>
@@ -321,7 +321,7 @@ neo_dur_df |>
 
 ```
 
-However, as seen in the table above, the sample size for Atira, is considerably smaller than the other classes of asteroids (38 observations). Therefore, the estimated proportion of potentially hazardous asteroids is less reliable and should be interpreted with caution.
+However, the Atira sample was considerably smaller (38 observations), making its estimate less reliable.
 
 ```{r}
 
@@ -375,7 +375,7 @@ neofe_train %>%
     median_inclination = median(inclination, na.rm = TRUE)
   )
 ```
-Potentially hazardous asteroids show larger median semi-major axes, 1.70 AU compared with 1.42 AU, and higher median inclinations 11.54 degrees compared with 8.99 degrees. However, overlap between the distributions suggests that neither characteristic reliably separates hazardous from non-hazardous asteroids. This supports investigating their combined predictive ability through multiple logistic regression.
+Potentially hazardous asteroids also had higher median semi-major axes (1.70 vs 1.42 AU) and inclinations (11.54° vs 8.99°). However, overlapping distributions suggest that neither variable alone reliably distinguishes hazardous asteroids, supporting their combined use in logistic regression.
 
 #### Relative velocity and miss distance
 
