@@ -379,7 +379,7 @@ Potentially hazardous asteroids also had higher median semi-major axes (1.70 vs 
 
 #### Relative velocity and miss distance
 
-Miss distance and relative velocity describe individual close-approach events rather than overall orbital characteristics. We will focus specifically on close approaches with Earth, as this is the planet for which we are investigating potential hazard. We hypothesised that potentially hazardous asteroids would exhibit a different distribution of relative velocities due to differences in orbital geometry.
+We focused on close approaches to Earth, as miss distance and relative velocity describe individual encounters rather than overall orbital characteristics. We hypothesised that potentially hazardous asteroids would have different relative velocity distributions due to differences in orbital geometry.
 
 ```{r relative-velocity-density-eda, echo=FALSE}
 neo_earth %>%
@@ -424,7 +424,7 @@ neo_earth |>
     caption = "Summary statistics for relative velocity by hazard classification"
   )
 ```
-Potentially hazardous asteroids have a higher median relative velocity of 17.21 km/s compared to 14.17 km/s for non-hazardous asteroids. Although both distributions are positively skewed, the distribution for potentially hazardous asteroids is shifted to the right. However, as with eccentricity, the large overlap between the interquartile ranges suggests that relative velocity alone is insufficient to reliably predict hazard classification.
+Potentially hazardous asteroids had a higher median relative velocity (17.21 km/s) than non-hazardous asteroids (14.17 km/s). Although the distributions overlap considerably, potentially hazardous asteroids show a shift towards higher velocities.
 
 
 ```{r miss-distance-eda, echo=FALSE}
@@ -452,7 +452,7 @@ neo_earth %>%
   theme_minimal()
 ```
 
-In line with NASA's hazard criteria, very few non-hazardous asteroids have a miss distance of less than 0.05 AU (the dashed line) when filtering for asteroids with an absolute magnitude of 22 or less. However, many potentially hazardous asteroids have miss distances greater than 0.05 AU. This highlights the difference between MOID and miss distance, as an asteroid's orbital path can pass close to Earth's without the asteroid itself passing within 0.05 AU during a particular close approach.
+For asteroids with an absolute magnitude of 22 or less, very few non-hazardous objects had a miss distance below 0.05 AU. However, many potentially hazardous asteroids had miss distances above this threshold. This highlights the distinction between MOID and miss distance: an asteroid's orbit may pass close to Earth's orbit without the asteroid itself approaching within 0.05 AU during a particular encounter.
 
 
 
