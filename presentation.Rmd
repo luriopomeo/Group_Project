@@ -143,10 +143,6 @@ variable_reference |>
 - Investigate alternative predictors without MOID, H or estimated diameter.
 ]
 
-???
-
-We are predicting NASA's existing potentially hazardous classification, not actual collision probability. MOID refers to the minimum distance between the two orbital paths, while absolute magnitude measures intrinsic brightness and is related to estimated size.
-
 ---
 
 # Dataset and preparation
@@ -199,10 +195,6 @@ bind_rows(
   theme(legend.position = "none")
 ```
 ]
-
-???
-
-We retained first listed approaches to Earth, which lets us examine relative velocity and miss distance for Earth. Filtering for H ≤ 22 in selected EDA raises the hazardous proportion to 24.4%. The modelling data are not restricted by this magnitude filter. We use ROC-AUC because a classifier labelling everything non-hazardous would already achieve 90.3% accuracy in the unfiltered data.
 
 ---
 
@@ -279,10 +271,6 @@ neo_dur_df |>
   knitr::kable(col.names = c("Orbit Class Type", "Number of Observed Asteroids with Orbit Type"))
 
 ```
-
-???
-
-Both plots are restricted to H ≤ 22. Eccentricity alone is insufficient because the distributions overlap. Apollo and Aten cross Earth's orbital path; the small Atira sample should be interpreted cautiously. These findings motivated the orbital geometry and feature-selected models.
 
 ---
 
@@ -363,10 +351,6 @@ neo_earth %>%
 **Miss distance:** not equivalent to MOID; many hazardous objects pass beyond 0.05 AU.
 ]
 
-???
-
-We focus on Earth approaches and filter for H ≤ 22. Relative velocity is higher for hazardous asteroids, but the distributions overlap. Miss distance is the separation during one recorded close approach, unlike MOID, which describes separation between orbital paths. The dashed line is a reference distance, not a miss-distance hazard criterion.
-
 ---
 
 # How closely do the data follow NASA's criteria?
@@ -433,10 +417,6 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
 
 **Finding:** The vast majority follow NASA's thresholds; a few observations disagree.
 
-???
-
-The plots show the defining thresholds and the region around them. The few mismatches are not explained by our analysis. These variables are expected to be very predictive, so we use them as a benchmark for comparison.
-
 ---
 
 # NASA Benchmark Model
@@ -502,10 +482,6 @@ nasa_criteria_test_pred %>%
   autoplot()
 ```
 ]
-
-???
-
-The benchmark uses the two variables directly involved in defining the response. Its high ROC-AUC is expected. ROC-AUC measures discrimination: how well the model ranks hazardous objects above non-hazardous objects, rather than accuracy at a single threshold.
 
 ---
 
@@ -1039,10 +1015,6 @@ V2: `r round(orbital_auc_comparison$.estimate[2], 3)` |
 V3: `r round(orbital_auc_comparison$.estimate[3], 3)`
 ]
 
-???
-
-Three versions were compared on validation data. Adding or substituting perihelion distance did not improve validation ROC-AUC, so the original four-predictor model was retained. At threshold 0.50, the report found 89.74% accuracy but only 1.00% sensitivity; lowering the threshold to 0.10 increased sensitivity to 68.46% at the cost of specificity. This demonstrates the practical limitations of accuracy for imbalanced data.
-
 ---
 
 # Full Model
@@ -1441,10 +1413,6 @@ ggplot(roc_full, aes(1 - specificity, sensitivity)) +
 ```
 ]
 
-???
-
-At each step, the original algorithm removes a predictor only if doing so increases mean cross-validated ROC-AUC. Because the Full Model includes NASA's defining variables, its performance is expected to be very high. The gain compared with the benchmark is small. Some candidate models produced extreme fitted probabilities, which warrants caution when interpreting individual coefficients.
-
 ---
 
 # Independent Model
@@ -1470,10 +1438,6 @@ ggplot(roc_independent, aes(1 - specificity, sensitivity)) +
   theme_minimal()
 ```
 ]
-
-???
-
-The report found that relative velocity was retained in the Independent Model but not the Full Model. Orbit uncertainty had the largest absolute z-value in the reported Independent Model (−28.46), which may reflect greater observational attention to potentially hazardous asteroids. This is a possible explanation rather than a causal finding. The report's CV and testing ROC-AUC were similar, suggesting little evidence of overfitting.
 
 ---
 
@@ -1514,10 +1478,6 @@ ggplot(slide_roc, aes(1-specificity, sensitivity, colour=model, linetype=model))
 ```
 ]
 
-???
-
-The Full Model marginally improves on the NASA benchmark. More importantly, the Independent Model shows that orbital and observational variables can predict the existing hazard labels without NASA's defining criteria. Eccentricity, inclination, semi-major axis and miss distance were retained in both feature-selected models according to the report. Correlations between predictors, possible separation and observational bias limit interpretation. The curves use the original report predictions: verify that the original joins have not duplicated test rows before describing the evaluation as an identical set of observations. These models predict the existing hazard label, not impact probability.
-
 ---
 
 # References
@@ -1530,6 +1490,3 @@ The Full Model marginally improves on the NASA benchmark. More importantly, the 
 
 **Thank you, any questions?**
 
-???
-
-Thank you for listening. We are happy to answer questions about the data, the modelling approach and our findings.
