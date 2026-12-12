@@ -96,7 +96,7 @@ neofe_test <- testing(neo_split)
  
 ## Research Question
 Monitoring near-Earth objects (NEOs) is essential for assessing potential Earth impact risks.
-The aim of this project is to investigate which orbital and physical characteristics of a NEO could make it potentially hazardous. To this end, we develop several logistic regression models to predict NASA's hazard classifications using different combinations of these characteristics. By comparing their predictive performance, we aim to identify the characteristics that are most informative in determining a NEO's hazard status.
+The aim of this project is to investigate which orbital and physical characteristics of a NEO could make it a Potentially Hazardous Asteroid (PHA). To this end, we develop several logistic regression models to predict NASA's hazard classifications using different combinations of these characteristics. By comparing their predictive performance, we aim to identify the characteristics that are most informative in determining a NEO's hazard status.
   
 ## Data
 The NASA Near-Earth Object (NEO) Dataset [1] contains observations of 25,869 NEOs across 44 variables. These variables provide information about the objects' physical and orbital characteristics, as well as details of four recorded close approaches to other planetary bodies in the solar system.
@@ -123,13 +123,13 @@ variable_reference |>
   knitr::kable(col.names = c("Variable", "Description"))
 ```
 
-For analysing the data relevant to close approaches with Earth, we only used the data for the first listed close approach and filtered for when this close approach was with Earth. This left us with 19,921 observations.
+To analyse close approaches with Earth, we considered only the first recorded close approach for each NEO and filtered for approaches involving Earth, leaving 19,921 observations.
 
 ## Findings
 ### Exploratory Data Analysis
 #### How NASA determines hazard status
 
-NASA classifies asteroids as potentially hazardous if their minimum orbit intersection distance (MOID) is 0.05 AU or less and their absolute magnitude is 22 or less [3].
+NASA classifies asteroids as potentially hazardous if they have a minimum orbit intersection distance (MOID) less than or equal to 0.05 AU and an absolute magnitude of 22 or less [3].
 
 ```{r NASA_hazard_assessment_criteria_visualisation, echo=FALSE}
 minimum_orbit_intersection_threshold <- 0.05
@@ -155,7 +155,7 @@ ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour =
   theme_minimal()
 ```
   
-Almost all potentially hazardous asteroids in our dataset satisfy both criteria, as illustrated by the dashed thresholds in the figure below. The strong separation between hazardous and non-hazardous asteroids suggests that these variables will provide a useful benchmark for predictive modelling. However, a small number of observations are inconsistent with NASA's criteria, indicating that the classification labels cannot be reproduced perfectly using these thresholds alone. 
+Almost all NEOs in our dataset are aligned with this classification system, as illustrated in the figure above. The strong separation between hazardous and non-hazardous asteroids suggests that MOID and absolute magnitude are strong predictors of hazard classification and will provide a useful benchmark for predictive modelling. However, a small number of observations are inconsistent with NASA's criteria, indicating that the classification cannot be reproduced perfectly using these thresholds alone. 
 
 ```{r zoomed-in-classification-plot, echo=FALSE}
 ggplot(neo_earth, aes(minimum_orbit_intersection, absolute_magnitude_h, colour = is_hazardous, label = name)) +
@@ -232,9 +232,9 @@ bind_rows(
 
 #### Orbital Geometry
 
-A higher orbital eccentricity could mean as their orbital path is more elongated, it is more likely to cross Earth's. We therefore wanted to investigate whether higher orbital eccentricity was associated with potentially hazardous classification. 
+Higher orbital eccentricity results in a more elongated orbit, potentially increasing the likelihood of a NEO intersecting Earth's orbit. We therefore investigated whether higher eccentricity was associated with hazard classification.
 
-Before further analysis, we filtered for asteroids with absolute magnitudes 22 or less, as smaller asteroids (generally associated with a larger absolute magnitude) would fail to satisfy NASA's hazard criteria, irrespective of their orbital geometry.
+Before proceeding, we filtered for asteroids with an absolute magnitude of 22 or less, since smaller asteroids (generally associated with higher absolute magnitudes) would not meet NASA's hazard criteria, regardless of their orbital geometry.
 
 ```{r eccentricity-eda, echo=FALSE}
 
@@ -261,13 +261,13 @@ ggplot(orbit_eccentricity,
 
 ```
 
-The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 for non-hazardous asteroids; however, the large overlap in interquartile ranges suggests that eccentricity alone is insufficient to reliably predict hazard classification.
+PHAs have a slightly higher median eccentricity of 0.52 compared to non-hazardous asteroids (0.466); however, the large overlap in interquartile ranges suggests that eccentricity alone is insufficient to reliably predict hazard classification.
 
 In the Earth-approach training sample, potentially hazardous asteroids had higher median inclinations (11.54° versus 8.99°) and larger median semi-major axes (1.70 versus 1.42 AU). The distributions overlapped considerably, so we examined both variables alongside eccentricity and orbital class in the orbital geometry model.
 
 #### Orbital Class 
 
-We expected Apollo and Aten asteroids to have the highest proportions classified as potentially hazardous because their orbits cross Earth’s orbit [3].
+We expected Apollo and Aten asteroids to have the highest proportion of PHAs because their orbits cross that of Earth [3].
 
 ```{r orbital-class-eda, echo=FALSE}
 orbit_summary <- neo_dur_df %>%
@@ -301,7 +301,7 @@ ggplot(orbit_summary,
   theme(legend.position = "none")
 ```
 
-This was supported by our results: both classes exceeded the overall proportion of 24.4% (for asteroids with absolute magnitude ≤ 22), while Amor had the lowest proportion. 
+This was supported by our results: both classes exceeded the overall proportion of 24.4%, while Amor had the lowest proportion. 
 
 ```{r number-per-class-EDA, echo=FALSE}
 neo_dur_df |>
@@ -369,7 +369,7 @@ neofe_train %>%
 
 #### Relative velocity and miss distance
 
-We focused on close approaches to Earth, as miss distance and relative velocity describe individual encounters rather than overall orbital characteristics. We hypothesised that potentially hazardous asteroids would have different relative velocity distributions due to differences in orbital geometry.
+We focused on close approaches to Earth, as miss distance and relative velocity describe individual encounters rather than overall orbital characteristics. We hypothesised that PHAs would have different relative velocity distributions due to differences in orbital geometry.
 
 ```{r relative-velocity-density-eda, echo=FALSE}
 neo_earth %>%
@@ -415,7 +415,7 @@ neo_earth |>
   )
 ```
 
-Potentially hazardous asteroids had a higher median relative velocity (17.21 km/s) than non-hazardous asteroids (14.17 km/s). Although the distributions overlap considerably, potentially hazardous asteroids show a shift towards higher velocities.
+PHAs had a higher median relative velocity (17.21 km/s) than non-hazardous asteroids (14.17 km/s). Although the distributions overlap considerably, PHAs show a shift towards higher velocities.
 
 ```{r miss-distance-eda, echo=FALSE}
 neo_earth %>%
@@ -442,10 +442,10 @@ neo_earth %>%
   theme_minimal()
 ```
 
-For asteroids with an absolute magnitude of 22 or less, very few non-hazardous objects had a miss distance below 0.05 AU. However, many potentially hazardous asteroids had miss distances above this threshold. This highlights the distinction between MOID and miss distance: an asteroid's orbit may pass close to Earth's orbit without the asteroid itself approaching within 0.05 AU during a particular encounter.
+For asteroids with an absolute magnitude of 22 or less, very few non-hazardous asteroids had a miss distance below 0.05 AU. However, many PHAs had miss distances above this threshold. This highlights the distinction between MOID and miss distance: an asteroid's orbit may pass close to Earth's orbit without the asteroid itself approaching within 0.05 AU during a particular encounter.
 
 ### Predictive Modelling
-To assess which characteristics best predict NASA’s hazard classification, we compared four logistic regression models with and without NASA’s defining criteria. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques such as receiver operating characteristic (ROC) curves. 
+To assess which characteristics best predict NASA’s hazard classification, we compared four logistic regression models with and without NASA’s criteria. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques.
 
 #### NASA criteria model
 ```{r nasa_criteria_model, echo=FALSE, message=FALSE, warning=FALSE}
@@ -486,7 +486,7 @@ nasa_criteria_test_auc <- nasa_criteria_test_pred %>%
   pull()
 ```
 
-Our first predictive model was a multiple logistic regression model that attempted to predict hazard classification from absolute magnitude and MOID. During our exploratory data analysis we discovered a very high dependency of hazard classification on these two characteristics. Our aim for this model was therefore to find out how accurately a logistic regression model could reproduce NASA's potentially hazardous asteroid classifications and treat the result as a baseline to compare the predictive power of other variables to. 
+Our first predictive model was a multiple logistic regression model that attempted to predict hazard classification from absolute magnitude and MOID. During our exploratory data analysis we discovered a very high dependency of hazard classification on these two characteristics. Our aim for this model was therefore to find out how accurately a logistic regression model could reproduce NASA's hazard classifications and treat the result as a baseline to compare the predictive power of other variables to. 
 
 The model achieved an ROC-AUC of `r round(nasa_criteria_train_auc, 3)` and `r round(nasa_criteria_test_auc, 3)` on training and testing data respectively, confirming our hypothesis that these two variables almost directly encoded hazard classification. The ROC curve for this model on testing data is shown below.  
 
@@ -519,7 +519,7 @@ neo_train %>%
     semi_major_axis) %>%
   cor()
 ```
-Eccentricity and semi-major axis show a relatively strong positively strong correlation, r = 0.660, this makes it difficult to understand their individual effects on classification of being a hazardous asteroid. Inclination shows negligible linear correlation with both eccentricity and the semi major axis (r=0.041, r=0.0016). I will retain all three predictors as they describe distinct physical characteristics of the asteroids orbits.
+Eccentricity and semi-major axis show a relatively strong positive correlation, r = 0.660. This makes it difficult to understand their individual effects on hazard classification. Inclination shows negligible linear correlation with both eccentricity and the semi major axis (r=0.041, r=0.0016). We retained all three predictors as they describe distinct physical characteristics of the asteroids orbits.
 
 ```{r, include = FALSE}
 #Visualise eccentricity and semi-major axis
@@ -642,7 +642,7 @@ orbitalRM <- glm(
 summary(orbitalRM)
 ```
 
-Multiple logistic regression was fitted using orbital class, eccentricity, inclination and semi-major axis. All predictor coefficients were statistically significant (p < 0.001). Deviance has decreased from 8,948.8 to 7,633.2, suggesting improved model fit relative to the intercept-only model.
+We fit a multiple logistic regression model to predict hazard classification from orbit class, eccentricity, orbit inclination and semi-major axis. All predictor coefficients were statistically significant (p < 0.001). Deviance has decreased from 8,948.8 to 7,633.2, suggesting improved model fit relative to the intercept-only model.
 ```{r, include = FALSE}
 # Predict hazard probabilities using testing data
 
@@ -696,7 +696,7 @@ orbital_auc <- orbital_predictions %>%
 orbital_auc
 ```
 
-The orbital geometry model achieved a testing ROC-AUC of 0.767, Showing reasonably good discriminatory ability. This suggests that orbital characteristics provide useful predictive information seperate of NASA's defining hazard criteria, however its important to note the model cannot perfectly distinguish between hazardous and non-hazardous asteroids.
+The orbital geometry model achieved a testing ROC-AUC of 0.767, showing reasonable discriminatory ability. This suggests that orbital characteristics provide useful predictive information separate of NASA's defining hazard criteria, although the model cannot perfectly distinguish between hazardous and non-hazardous asteroids.
 
 ```{r, include = FALSE}
 # Classify asteroids using a threshold of 0.5
@@ -1040,7 +1040,7 @@ All three models demonstrated similar discriminatory ability, with AUC values of
 
 #### Backward Feature Selection
 
-We developed two logistic regression models to assess how accurately asteroid hazard status can be predicted both with and without the parameters used in NASA's hazard classification. Both started with 20 candidate predictors. The Independent Model excluded three NASA-related criteria (MOID, estimated diameter and absolute magnitude), leaving 17. Backward elimination removed predictors only when doing so strictly improved the mean five-fold cross-validation ROC-AUC. The final Full and Independent Models retained 8 and 13 predictors, respectively.
+We developed two logistic regression models to assess how accurately hazard status can be predicted both with and without the parameters used in NASA's hazard classification. Both started with 20 candidate predictors. The Independent Model excluded three NASA-related criteria (MOID, estimated diameter and absolute magnitude), leaving 17. Backward elimination removed predictors only when doing so strictly improved the mean five-fold cross-validation ROC-AUC. The final Full and Independent models retained 8 and 13 predictors, respectively.
 
 ```{r, echo=FALSE, warning=FALSE,message=FALSE}
 body_data <- neo_dur_df %>%
@@ -1417,21 +1417,25 @@ bind_rows(
 
 ```
 
-Relative velocity, Jupiter's Tisserand invariant, orbital period and mean anomaly were retained only in the Independent Model, suggesting their predictive value when NASA-related criteria are excluded. Several orbital characteristics were retained in both models, although correlations between predictors limit conclusions about their individual importance.
+Relative velocity, Jupiter tisserand invariant, orbital period and mean anomaly were retained only in the Independent Model, highlighting their predictive value when NASA-related criteria are excluded. Several orbital characteristics were retained in both models, although correlations between predictors limit conclusions about their individual importance.
 
-The Independent Model achieved a cross-validation ROC-AUC of 0.882, a training ROC-AUC of 0.884 and a test ROC-AUC of 0.8768. The similarity of these results suggests good generalization, with little to no evidence of overfitting. Similarly, The Full Model achieved cross-validation ROC-AUC of 0.9925 and test ROC-AUC of 0.9875. 
+The Independent Model achieved a cross-validation ROC-AUC of 0.882, a training ROC-AUC of 0.884 and a test ROC-AUC of 0.8768. The similarity of these results suggests good generalization, with little to no evidence of overfitting. Similarly, The Full model achieved a cross-validation ROC-AUC of 0.9925 and a test ROC-AUC of 0.9875. 
 
 Some model fits produced warnings about predicted probabilities approaching zero or one. However, both final models converged and had no missing coefficient estimates. These warnings do not necessarily invalidate their predictive performance, although they warrant caution when interpreting individual coefficients.
 
 
 ## Conclusion
+##### Predictive Modelling
+The Orbital Geometry Model (test ROC-AUC 0.767) showed that orbital data - such as orbital class, eccentricity, inclination and semi-major axis - could meaningfully predict hazard classification. 
+The Independent Model excluded NASA's criteria, and achieved a testing ROC-AUC of 0.877. This suggests that orbital and observational characteristics alone could help determine whether an asteroid is potentially hazardous even when the criteria variables are unknown.  
+The Full model achieved a slightly higher ROC-AUC than our NASA criteria benchmark, suggesting that additional predictors offer a small improvement in predictive performance. However, their contribution is overshadowed by that of absolute magnitude and MOID.  
 
-We can conclude that orbital and observational characteristics outside NASA’s criteria can help predict its hazard classification. The Independent Model achieved a test AUROC of 0.877, compared with 0.767 for the orbital geometry model. The official criterion MOID and absolute magnitude were particularly informative using a logistic regressio model to predict hazardousness, as our NASA benchmark achieved a test AUROC of 0.987 using these two variables alone, compared with 0.988 for the Full Model.
+##### Key Variables
+Unsurprisingly, NASA's own criteria proved the most effective for predicting the hazard status of an asteroid.  
+However, there were other significant predictors:  
+Orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to PHAs receiving greater observational attention, allowing their orbital trajectories to be determined more accurately. Other significant predictors included miss distance, relative velocity, Jupiter tisserand invariant, mean motion and aphelion distance. Together, they provided the main predictive power of the independent model.  
 
-The Independent Model achieved a test AUROC of 0.877 after excluding MOID, absolute magnitude and estimated diameter, compared with 0.767 for the orbital geometry model. Among the predictors in the Independent Model, orbit uncertainty had the largest absolute z-value (z = −28.46). Asteroids with lower orbit uncertainty were more likely to be classified as potentially hazardous, which could be because these asteroids receive more observational attention. Miss distance and relative velocity were also associated with hazard classification.
-# Limitations
-
-All four models were evaluated using the same testing observations to ensure a fair comparison of predictive performance.
+## Limitations
 
 Correlations between predictors may influence their estimated regression coefficients, making it difficult to establish the independent predictive importance of each variable.
 
