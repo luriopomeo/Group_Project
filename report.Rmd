@@ -1,6 +1,8 @@
 ---
 title: "Identifying the strongest indicators of potential hazard in Near-Earth Objects"
-author: "by Mean Girls: Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath"
+author: >-
+  by Mean Girls: Alfie Cockburn, Jonah Wahl, Lucio Di Meo, Kate Egorova, Brook James De-Ath<br>
+  [GitHub repository](https://github.com/luriopomeo/Group_Project)
 date: "`r Sys.Date()`"
 output: html_document
 ---
@@ -92,18 +94,15 @@ neo_split <- initial_split(neo_earth)
 neofe_train <- training(neo_split)
 neofe_test <- testing(neo_split)
 ```
-
  
 ## Research Question
 Monitoring near-Earth objects (NEOs) is essential for assessing potential Earth impact risks.
-The aim of this project is to investigate which orbital and physical characteristics of a NEO could make it a Potentially Hazardous Asteroid (PHA). To this end, we develop several logistic regression models to predict NASA's hazard classifications using different combinations of these characteristics. By comparing their predictive performance, we aim to identify the characteristics that are most informative in determining a NEO's hazard status.
+The aim of this project is to investigate which orbital and physical characteristics of a NEO could make it a Potentially Hazardous Asteroid (PHA). To achieve this, we developed several logistic regression models to predict NASA's hazard classifications using different combinations of these characteristics. By comparing their predictive performance, we aim to identify the characteristics that are most informative in determining a NEO's hazard status.
   
 ## Data
 The NASA Near-Earth Object (NEO) Dataset [1] contains observations of 25,869 NEOs across 44 variables. These variables provide information about the objects' physical and orbital characteristics, as well as details of four recorded close approaches to other planetary bodies in the solar system.
 As the basis for our investigation, we use the binary variable is_potentially_hazardous_asteroid, which represents NASA's hazard classification for each NEO.  
   
-  
-
 The key variables considered during our exploratory data analysis are defined in the table below, from NASA's own glossary. [2]
 
 ```{r variable-table, echo=FALSE}
@@ -445,7 +444,7 @@ neo_earth %>%
 For asteroids with an absolute magnitude of 22 or less, very few non-hazardous asteroids had a miss distance below 0.05 AU. However, many PHAs had miss distances above this threshold. This highlights the distinction between MOID and miss distance: an asteroid's orbit may pass close to Earth's orbit without the asteroid itself approaching within 0.05 AU during a particular encounter.
 
 ### Predictive Modelling
-To assess which characteristics best predict NASA’s hazard classification, we compared four logistic regression models with and without NASA’s criteria. All models used the same 75/25 split of training and testing data, and were evaluated using appropriate statistical techniques.
+To assess which characteristics best predict NASA’s hazard classification, we compared four logistic regression models with and without NASA’s criteria. All models used the same 75/25 split of training and testing data, all four models used the 19,921 Earth-approach records, split into 14,940 training and 4,981 test rows
 
 #### NASA criteria model
 ```{r nasa_criteria_model, echo=FALSE, message=FALSE, warning=FALSE}
@@ -502,7 +501,7 @@ nasa_criteria_test_pred %>%
 ```
 
 #### Orbital Geometry Model
-Orbital Geometry Logistic Regression Model
+
 ```{r, include = FALSE}
 #set up training and testing data 
 neo_train <- neofe_train
@@ -1427,22 +1426,21 @@ Some model fits produced warnings about predicted probabilities approaching zero
 ## Conclusion
 ##### Predictive Modelling
 The Orbital Geometry Model (test ROC-AUC 0.767) showed that orbital data - such as orbital class, eccentricity, inclination and semi-major axis - could meaningfully predict hazard classification. 
-The Independent Model excluded NASA's criteria, and achieved a testing ROC-AUC of 0.877. This suggests that orbital and observational characteristics alone could help determine whether an asteroid is potentially hazardous even when the criteria variables are unknown.  
-The Full model achieved a slightly higher ROC-AUC than our NASA criteria benchmark, suggesting that additional predictors offer a small improvement in predictive performance. However, their contribution is overshadowed by that of absolute magnitude and MOID.  
+The Independent Model excluded NASA's criteria, and achieved a testing ROC-AUC of 0.877. This suggests that orbital and observational characteristics alone could help determine whether an asteroid is potentially hazardous even when the criteria variables are unknown.  The Full model achieved a slightly higher ROC-AUC than our NASA criteria benchmark, suggesting that additional predictors offer a small improvement in predictive performance. However, their contribution is overshadowed by that of absolute magnitude and MOID.  
 
 ##### Key Variables
 Unsurprisingly, NASA's own criteria proved the most effective for predicting the hazard status of an asteroid.  
-However, there were other significant predictors:  
-Orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to PHAs receiving greater observational attention, allowing their orbital trajectories to be determined more accurately. Other significant predictors included miss distance, relative velocity, Jupiter tisserand invariant, mean motion and aphelion distance. Together, they provided the main predictive power of the independent model.  
+However, there were other significant predictors. Orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to PHAs receiving greater observational attention, allowing their orbital trajectories to be determined more accurately. Other significant predictors included miss distance, relative velocity, Jupiter tisserand invariant, mean motion and aphelion distance. 
 
-## Limitations
-
-Correlations between predictors may influence their estimated regression coefficients, making it difficult to establish the independent predictive importance of each variable.
+##### Limitations
+Correlations between predictors make it difficult to interpret their individual regression coefficients. Also, when looking at close approaches, we only considered the first observed approach with Earth, not investigating whether data close approaches with other planets effects risk of being potentially hazardous. Orbit uncertainty may decrease as more observations refine the estimated orbital solution, so the Independent Model’s performance may differ for newly discovered asteroids with fewer observations.
 
 ## References
-
-[1] Jayawardana, S. (n.d.). *NASA Near-Earth Objects (NEO) Full Dataset* [Data set]. Kaggle. Retrieved 18 October 2026, from https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset
+[1] https://www.kaggle.com/datasets/sunethjayawardana/nasa-near-earth-objects-neo-full-dataset.  NASA Near-Earth Objects (NEO) Full Dataset. Retrieved 18 October 2026
  
 [2] https://cneos.jpl.nasa.gov/glossary/. Retrieved 30 October 2026
   
 [3] https://cneos.jpl.nasa.gov/about/neo_groups.html. Retrieved 1 December 2026
+
+## AI acknowledgement 
+We used generative AI to help assist us in the clarity of our report, and make sure we were always using the approrpriate academic tone. This was especially helpful as we have several non native english speakers on our group. We also used it to troubleshoot Git commit and merge errors and help with styling our xaringan presentation.
