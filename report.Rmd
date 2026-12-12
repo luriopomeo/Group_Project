@@ -263,6 +263,8 @@ ggplot(orbit_eccentricity,
 
 The potentially hazardous asteroids have a slightly higher median eccentricity of 0.52 compared to 0.466 for non-hazardous asteroids; however, the large overlap in interquartile ranges suggests that eccentricity alone is insufficient to reliably predict hazard classification.
 
+In the Earth-approach training sample, potentially hazardous asteroids had higher median inclinations (11.54° versus 8.99°) and larger median semi-major axes (1.70 versus 1.42 AU). The distributions overlapped considerably, so we examined both variables alongside eccentricity and orbital class in the orbital geometry model.
+
 #### Orbital Class 
 
 We expected Apollo and Aten asteroids to have the highest proportions classified as potentially hazardous because their orbits cross Earth’s orbit [3].
@@ -364,7 +366,6 @@ neofe_train %>%
     median_inclination = median(inclination, na.rm = TRUE)
   )
 ```
-Potentially hazardous asteroids also had higher median semi-major axes (1.70 vs 1.42 AU) and inclinations (11.54° vs 8.99°). However, overlapping distributions suggest that neither variable alone reliably distinguishes hazardous asteroids, supporting their combined use in logistic regression.
 
 #### Relative velocity and miss distance
 
@@ -1425,11 +1426,9 @@ Some model fits produced warnings about predicted probabilities approaching zero
 
 ## Conclusion
 
-We can conclude that statistics, not included in NASA’s own hazard criteria, can help determine whether an NEO is potentially hazardous. The full NASA hazard criteria model achieved a slightly higher AUROC than our NASA benchmark, suggesting that additional predictors can offer slight improvement when the defining criteria are already known. More significantly, the Independent Model achieved a testing AUROC of 0.877, despite excluding MOID, absolute magnitude and estimated diameter - the specific variables included in the NASA criterion. This suggests that alternative orbital and observational characteristics collectively could help determine whether an asteroid is potentially hazardous when the criteria variables cannot be found.
+We can conclude that orbital and observational characteristics outside NASA’s criteria can help predict its hazard classification. The Independent Model achieved a test AUROC of 0.877, compared with 0.767 for the orbital geometry model. The official criterion MOID and absolute magnitude were particularly informative using a logistic regressio model to predict hazardousness, as our NASA benchmark achieved a test AUROC of 0.987 using these two variables alone, compared with 0.988 for the Full Model.
 
-Brook’s orbital geometry model showed that orbital class, eccentricity, inclination and semi-major axis together helped predict NASA’s hazard classification (test ROC-AUC 0.767). The Independent Model achieved a higher test ROC-AUC of 0.877 using a broader set of orbital and observational characteristics, including relative velocity and orbit uncertainty. However, its contribution may have been overshadowed by the strong predictive power of MOID and absolute magnitude when these variables were included. Interestingly, orbit uncertainty exhibited the largest absolute z-value among the predictors in the Independent Model (z = −28.46). This negative association could be due to potentially hazardous asteroids receiving greater observational attention, allowing their orbital trajectories to be determined more accurately. Other significant predictors included miss distance, relative velocity, Jupiter’s Tisserand invariant, mean motion and aphelion distance. Together, they provided the main predictive power of the independent model.
-
-
+The Independent Model achieved a test AUROC of 0.877 after excluding MOID, absolute magnitude and estimated diameter, compared with 0.767 for the orbital geometry model. Among the predictors in the Independent Model, orbit uncertainty had the largest absolute z-value (z = −28.46). Asteroids with lower orbit uncertainty were more likely to be classified as potentially hazardous, which could be because these asteroids receive more observational attention. Miss distance and relative velocity were also associated with hazard classification.
 # Limitations
 
 All four models were evaluated using the same testing observations to ensure a fair comparison of predictive performance.
